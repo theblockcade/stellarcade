@@ -9,7 +9,7 @@ const { Keypair } = require('@stellar/stellar-sdk');
 
 const mockStore = new Map();
 /** Optional hook invoked after GET returns, before getDel — used to race a replacement. */
-let afterGet = null;
+let mockAfterGet = null;
 
 jest.mock('../../src/config/redis', () => ({
   client: {
@@ -19,9 +19,9 @@ jest.mock('../../src/config/redis', () => ({
     }),
     get: jest.fn(async (key) => {
       const value = mockStore.get(key) ?? null;
-      if (afterGet) {
-        const hook = afterGet;
-        afterGet = null;
+      if (mockAfterGet) {
+        const hook = mockAfterGet;
+        mockAfterGet = null;
         await hook(key);
       }
       return value;
@@ -51,7 +51,7 @@ function signChallenge(keypair, challenge) {
 describe('wallet login preserves valid challenges after an invalid signature (#1732)', () => {
   beforeEach(() => {
     mockStore.clear();
-    afterGet = null;
+    mockAfterGet = null;
   });
 
   test('an invalid signature leaves the legitimate challenge usable', async () => {
@@ -118,7 +118,7 @@ describe('wallet login preserves valid challenges after an invalid signature (#1
     const originalSignature = signChallenge(keypair, originalChallenge);
 
     // After the verifier fetches the original record, a replacement lands.
-    afterGet = async (key) => {
+    mockAfterGet = async (key) => {
       await authService.createChallenge(address);
       expect(mockStore.has(key)).toBe(true);
     };

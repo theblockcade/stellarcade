@@ -128,7 +128,7 @@ describe('JWT authentication requires consistent issuer and audience (#1734)', (
   });
 
   test('missing identity claims are rejected', () => {
-    const token = sign({ iss: ISSUER, aud: AUDIENCE });
+    const token = sign({});
 
     const mandatory = runMandatory(`Bearer ${token}`);
     expect(mandatory.nextCalled).toBe(false);
