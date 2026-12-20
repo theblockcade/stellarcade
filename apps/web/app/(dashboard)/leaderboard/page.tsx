@@ -75,14 +75,18 @@ export default function LeaderboardPage() {
         <section className="rounded-2xl border border-border bg-card/60 p-6 text-center text-sm text-destructive backdrop-blur-sm">
           {error}
         </section>
+      ) : isLoading ? (
+        <section
+          data-testid="leaderboard-loading"
+          className="rounded-2xl border border-border bg-card/60 p-8 text-center backdrop-blur-sm"
+        >
+          <div className="flex flex-col items-center justify-center gap-2 text-muted-foreground">
+            <div className="size-5 animate-spin rounded-full border-2 border-primary border-t-transparent" />
+            <p className="text-xs font-medium">Loading rankings from network…</p>
+          </div>
+        </section>
       ) : !hasEntries ? (
         <section className="rounded-2xl border border-border bg-card/60 backdrop-blur-sm">
-          {isLoading && (
-            <div className="flex flex-col items-center justify-center gap-2 pt-8 pb-2 text-muted-foreground">
-              <div className="size-5 animate-spin rounded-full border-2 border-primary border-t-transparent" />
-              <p className="text-xs font-medium">Loading rankings from network…</p>
-            </div>
-          )}
           <EmptyState
             size="lg"
             icon={Trophy}
