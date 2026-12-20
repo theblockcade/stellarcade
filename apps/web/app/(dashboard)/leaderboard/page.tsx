@@ -13,11 +13,24 @@ import { useWalletStatus } from "../../../src/hooks/useWalletStatus";
 import { useLeaderboard } from "../../../src/services/player-data";
 
 const TIMEFRAMES = [
-  { id: "weekly", label: "Weekly Epoch" },
-  { id: "all_time", label: "All-Time" },
+  {
+    id: "weekly",
+    label: "Weekly Epoch",
+    supported: false,
+    reason:
+      "Weekly rankings are not available yet — the leaderboard API ranks all-time net winnings only.",
+  },
+  {
+    id: "all_time",
+    label: "All-Time",
+    supported: true,
+    reason: "Matches the leaderboard query, which ranks all-time net winnings.",
+  },
 ] as const;
 
 type Timeframe = (typeof TIMEFRAMES)[number]["id"];
+
+const UNSUPPORTED_TIMEFRAME_REASON = TIMEFRAMES.find((option) => !option.supported)?.reason ?? "";
 
 const PODIUM_MEDALS = ["🥇", "🥈", "🥉"];
 
@@ -26,7 +39,7 @@ function shortAddress(address: string, lead = 6) {
 }
 
 export default function LeaderboardPage() {
-  const [timeframe, setTimeframe] = useState<Timeframe>("weekly");
+  const [timeframe, setTimeframe] = useState<Timeframe>("all_time");
   const { address: connectedAddress } = useWalletStatus();
   const { items: entries, isLoading, error } = useLeaderboard();
 
@@ -44,28 +57,38 @@ export default function LeaderboardPage() {
         title="Arcade Leaderboard"
         description="Track top-performing players across Coinflip Duels, Dice Rolls, and Tournament Brackets on Stellar."
         actions={
-          <div
-            role="group"
-            aria-label="Leaderboard timeframe"
-            className="flex rounded-lg border border-border bg-background/50 p-0.5"
-          >
-            {TIMEFRAMES.map((option) => (
-              <button
-                key={option.id}
-                type="button"
-                onClick={() => setTimeframe(option.id)}
-                aria-pressed={timeframe === option.id}
-                disabled={!hasEntries}
-                className={cn(
-                  "rounded-md px-3 py-1.5 text-xs font-semibold transition-colors disabled:cursor-not-allowed disabled:opacity-50",
-                  timeframe === option.id
-                    ? "bg-primary text-primary-foreground"
-                    : "text-muted-foreground hover:text-foreground",
-                )}
-              >
-                {option.label}
-              </button>
-            ))}
+          <div className="flex flex-col items-end gap-1.5">
+            <div
+              role="group"
+              aria-label="Leaderboard timeframe"
+              className="flex rounded-lg border border-border bg-background/50 p-0.5"
+            >
+              {TIMEFRAMES.map((option) => (
+                <button
+                  key={option.id}
+                  type="button"
+                  onClick={() => setTimeframe(option.id)}
+                  aria-pressed={timeframe === option.id}
+                  aria-describedby={option.supported ? undefined : "leaderboard-timeframe-note"}
+                  disabled={!option.supported || !hasEntries}
+                  title={option.reason}
+                  className={cn(
+                    "rounded-md px-3 py-1.5 text-xs font-semibold transition-colors disabled:cursor-not-allowed disabled:opacity-50",
+                    timeframe === option.id
+                      ? "bg-primary text-primary-foreground"
+                      : "text-muted-foreground hover:text-foreground",
+                  )}
+                >
+                  {option.label}
+                </button>
+              ))}
+            </div>
+            <p
+              id="leaderboard-timeframe-note"
+              className="max-w-80 text-right text-[11px] leading-snug text-muted-foreground"
+            >
+              {UNSUPPORTED_TIMEFRAME_REASON}
+            </p>
           </div>
         }
       />

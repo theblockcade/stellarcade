@@ -1,4 +1,4 @@
-import { render, screen, waitFor } from "@testing-library/react";
+import { fireEvent, render, screen } from "@testing-library/react";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import LeaderboardPage from "./page";
 import { ApiClient } from "../../../src/services/typed-api-sdk";
@@ -56,7 +56,10 @@ describe("LeaderboardPage", () => {
 
     render(<LeaderboardPage />);
 
-    expect(await screen.findByText("250.75 XLM")).toBeInTheDocument();
+    expect(
+      await screen.findByRole("heading", { name: "Top Ranked Players" }),
+    ).toBeInTheDocument();
+    expect(screen.getAllByText("GBALIC…7890")).toHaveLength(2);
     expect(screen.queryByTestId("leaderboard-loading")).not.toBeInTheDocument();
     expect(screen.queryByText("Nobody on the board yet")).not.toBeInTheDocument();
   });
@@ -107,17 +110,37 @@ describe("LeaderboardPage", () => {
     expect(screen.queryByTestId("leaderboard-loading")).not.toBeInTheDocument();
   });
 
-  it("keeps the initial request limited to the supported query parameters", async () => {
+  it("keeps the unsupported weekly timeframe disabled with an explanation and one request", async () => {
     const spy = vi.spyOn(ApiClient.prototype, "getLeaderboard").mockResolvedValue({
       success: true,
-      data: [],
+      data: [
+        {
+          rank: 1,
+          playerAddress: "GBALICE12345678901234567890123456789012345678901234567890",
+          score: "250.75",
+        },
+      ],
     });
 
     render(<LeaderboardPage />);
 
-    await waitFor(() => {
-      expect(spy).toHaveBeenCalledTimes(1);
-    });
+    expect(
+      await screen.findByRole("heading", { name: "Top Ranked Players" }),
+    ).toBeInTheDocument();
+
+    const weekly = screen.getByRole("button", { name: "Weekly Epoch" });
+    expect(weekly).toBeDisabled();
+    expect(weekly).toHaveAttribute("aria-describedby", "leaderboard-timeframe-note");
+    expect(screen.getByText(/Weekly rankings are not available yet/)).toBeInTheDocument();
+
+    const allTime = screen.getByRole("button", { name: "All-Time" });
+    expect(allTime).toBeEnabled();
+    expect(allTime).toHaveAttribute("aria-pressed", "true");
+
+    fireEvent.click(weekly);
+
+    expect(spy).toHaveBeenCalledTimes(1);
     expect(spy).toHaveBeenCalledWith({ game: undefined, limit: 50 });
+    expect(allTime).toHaveAttribute("aria-pressed", "true");
   });
 });
