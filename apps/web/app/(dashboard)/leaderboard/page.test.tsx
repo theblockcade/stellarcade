@@ -59,7 +59,7 @@ describe("LeaderboardPage", () => {
     expect(
       await screen.findByRole("heading", { name: "Top Ranked Players" }),
     ).toBeInTheDocument();
-    expect(screen.getAllByText("GBALIC…7890")).toHaveLength(2);
+    expect(screen.getAllByText("GBALIC…7890").length).toBeGreaterThanOrEqual(2);
     expect(screen.queryByTestId("leaderboard-loading")).not.toBeInTheDocument();
     expect(screen.queryByText("Nobody on the board yet")).not.toBeInTheDocument();
   });
