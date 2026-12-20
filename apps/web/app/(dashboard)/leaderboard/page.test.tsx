@@ -61,6 +61,33 @@ describe("LeaderboardPage", () => {
     expect(screen.queryByText("Nobody on the board yet")).not.toBeInTheDocument();
   });
 
+  it("renders an unavailable prize state instead of a derived pool or rolling clock", async () => {
+    vi.spyOn(ApiClient.prototype, "getLeaderboard").mockResolvedValue({
+      success: true,
+      data: [
+        {
+          rank: 1,
+          playerAddress: "GBALICE12345678901234567890123456789012345678901234567890",
+          score: "250.75",
+        },
+      ],
+    });
+
+    const { rerender } = render(<LeaderboardPage />);
+
+    expect(await screen.findByTestId("leaderboard-prize-unavailable")).toBeInTheDocument();
+    expect(screen.queryByTestId("leaderboard-prize-ticker")).not.toBeInTheDocument();
+    expect(screen.queryByTestId("leaderboard-prize-ticker-clock")).not.toBeInTheDocument();
+    expect(screen.queryByText(/XLM Pool/)).not.toBeInTheDocument();
+    expect(screen.queryByText("Resets In")).not.toBeInTheDocument();
+    expect(screen.queryByText(/Top Prizes/)).not.toBeInTheDocument();
+
+    rerender(<LeaderboardPage />);
+    expect(await screen.findByTestId("leaderboard-prize-unavailable")).toBeInTheDocument();
+    expect(screen.queryByTestId("leaderboard-prize-ticker-clock")).not.toBeInTheDocument();
+    expect(screen.queryByText(/XLM Pool/)).not.toBeInTheDocument();
+  });
+
   it("renders the request failure instead of the empty state", async () => {
     vi.spyOn(ApiClient.prototype, "getLeaderboard").mockResolvedValue({
       success: false,

@@ -8,7 +8,6 @@ import { motion } from "framer-motion";
 import { Button } from "../../../src/components/ui/button";
 import { EmptyState } from "../../../src/components/ui/empty-state";
 import { PageHeader } from "../../../src/components/ui/page-header";
-import { LeaderboardPrizeTicker } from "../../../src/components";
 import { cn } from "../../../src/lib/utils";
 import { useWalletStatus } from "../../../src/hooks/useWalletStatus";
 import { useLeaderboard } from "../../../src/services/player-data";
@@ -101,11 +100,21 @@ export default function LeaderboardPage() {
         </section>
       ) : (
         <>
-          <LeaderboardPrizeTicker
-            prizePoolXlm={entries.reduce((sum, player) => sum + player.totalVolumeXlm, 0) * 0.1}
-            targetResetTs={new Date(Date.now() + 24 * 60 * 60 * 1000).toISOString()}
-            topPrizes={[50, 30, 20]}
-          />
+          {/* No verified prize configuration exists yet (the prize-pool
+              contract is still a stub), so prizes render as unavailable
+              instead of a pool inferred from score volume or a rolling clock. */}
+          <section
+            data-testid="leaderboard-prize-unavailable"
+            aria-label="Leaderboard prizes"
+            className="rounded-2xl border border-border bg-card/60 p-5 backdrop-blur-sm"
+          >
+            <h2 className="text-sm font-semibold text-foreground">Prizes unavailable</h2>
+            <p className="mt-1 text-xs leading-relaxed text-muted-foreground">
+              This board has no verified prize configuration yet, so no prize pool, split or
+              reset schedule is shown. Prizes appear here once a verified configuration is
+              published.
+            </p>
+          </section>
 
           {/* Podium */}
           <div className="grid gap-4 md:grid-cols-3">
