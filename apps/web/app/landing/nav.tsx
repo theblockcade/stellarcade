@@ -2,7 +2,7 @@
 
 import Link from "next/link";
 import Image from "next/image";
-import { useEffect, useState } from "react";
+import { useEffect, useRef, useState } from "react";
 
 import { Button } from "@/components/ui/button";
 import { cn } from "@/lib/utils";
@@ -33,7 +33,19 @@ const NAV_LINK =
 export function LandingNav() {
   const [open, setOpen] = useState(false);
   const [section, setSection] = useState<string | null>(null);
+  const menuRef = useRef<HTMLButtonElement>(null);
   const close = () => setOpen(false);
+  useEffect(() => {
+    if (!open) return;
+    const handleKey = (event: KeyboardEvent) => {
+      if (event.key === "Escape") {
+        setOpen(false);
+        menuRef.current?.focus();
+      }
+    };
+    window.addEventListener("keydown", handleKey);
+    return () => window.removeEventListener("keydown", handleKey);
+  }, [open]);
 
   useEffect(() => {
     if (typeof IntersectionObserver === "undefined") return;
@@ -71,13 +83,13 @@ export function LandingNav() {
   const goTo = (id: string) => (e: React.MouseEvent) => {
     close();
     e.preventDefault();
-    document.getElementById(id)?.scrollIntoView({ behavior: "smooth" });
+    document.getElementById(id)?.scrollIntoView({ behavior: window.matchMedia("(prefers-reduced-motion: reduce)").matches ? "auto" : "smooth" });
     history.replaceState(null, "", "/");
   };
 
   return (
-    <div className="relative z-60 flex justify-center px-[16px] pt-4">
-      <nav className="flex w-full max-w-[900px] min-w-0 flex-wrap items-center gap-2 rounded-2xl border border-[color:var(--glass-border)] bg-[rgba(5,5,5,0.72)] p-2.5 backdrop-blur-[14px]">
+    <div className="relative z-60 flex justify-center px-[16px] pt-4 lg:sticky lg:top-0">
+      <nav className="flex w-full max-w-[900px] min-w-0 flex-wrap items-center gap-2 rounded-[28px] border border-[color:var(--glass-border)] bg-[rgba(5,5,5,0.72)] p-2.5 backdrop-blur-[14px]">
         <Link
           href="/"
           className="group mr-auto inline-flex min-w-0 items-center leading-none"
@@ -105,8 +117,9 @@ export function LandingNav() {
         </Link>
 
         <div
+          id="landing-navigation-sections"
           className={cn(
-            "flex gap-0.5",
+            "flex flex-wrap gap-0.5",
             open
               ? "max-[720px]:order-last max-[720px]:w-full max-[720px]:flex-col max-[720px]:border-t max-[720px]:border-border max-[720px]:pt-2"
               : "max-[720px]:hidden",
@@ -142,6 +155,8 @@ export function LandingNav() {
           onClick={() => setOpen(!open)}
           aria-label="Menu"
           aria-expanded={open}
+          aria-controls="landing-navigation-sections"
+          ref={menuRef}
         >
           <span aria-hidden="true">☰</span>
         </button>

@@ -5,7 +5,7 @@ import { useEffect, useRef } from "react";
 import { gsap } from "gsap";
 import { ScrollTrigger } from "gsap/ScrollTrigger";
 import Link from "next/link";
-import { ShieldCheck, Trophy } from "lucide-react";
+import { ShieldCheck, BookOpen } from "lucide-react";
 import { cn } from "@/lib/utils";
 
 if (typeof window !== "undefined") {
@@ -37,6 +37,14 @@ const STYLES = `
   --pill-border-hover: color-mix(in oklch, var(--foreground) 20%, transparent);
   --pill-shadow-hover: color-mix(in oklch, var(--background) 70%, transparent);
   --pill-highlight-hover: color-mix(in oklch, var(--foreground) 20%, transparent);
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .animate-footer-breathe, .animate-footer-scroll-marquee { animation: none !important; }
+}
+.cinematic-footer-wrapper a:focus-visible, .cinematic-footer-wrapper button:focus-visible {
+  outline: 2px solid var(--primary);
+  outline-offset: 4px;
 }
 
 @keyframes footer-breathe {
@@ -130,7 +138,7 @@ const MagneticButton = React.forwardRef<HTMLElement, MagneticButtonProps>(
     const localRef = useRef<HTMLElement>(null);
 
     useEffect(() => {
-      if (typeof window === "undefined") return;
+      if (typeof window === "undefined" || window.matchMedia("(prefers-reduced-motion: reduce)").matches) return;
       const element = localRef.current;
       if (!element) return;
 
@@ -198,10 +206,10 @@ MagneticButton.displayName = "MagneticButton";
 // 3. MAIN COMPONENT
 // -------------------------------------------------------------------------
 const MARQUEE_ITEMS = [
-  "Provably Fair",
-  "No Custody, Ever",
-  "On-Chain Settlement",
-  "Quests & Leaderboards",
+  "Stellar Testnet",
+  "Open Source",
+  "Development Architecture",
+  "Public Tests",
   "Built On Soroban",
 ];
 
@@ -224,14 +232,13 @@ const MarqueeRun = () => (
  * own real CTAs (arcade/games) and a factual on-chain tagline instead of an
  * unrelated attribution claim.
  */
-export function CinematicFooter() {
+export function CinematicFooter({ motionPaused = false }: { motionPaused?: boolean }) {
   const wrapperRef = useRef<HTMLDivElement>(null);
   const giantTextRef = useRef<HTMLDivElement>(null);
   const headingRef = useRef<HTMLHeadingElement>(null);
-  const linksRef = useRef<HTMLDivElement>(null);
 
   useEffect(() => {
-    if (typeof window === "undefined") return;
+    if (motionPaused || typeof window === "undefined" || window.matchMedia("(prefers-reduced-motion: reduce)").matches) return;
     if (!wrapperRef.current) return;
 
     const ctx = gsap.context(() => {
@@ -253,7 +260,7 @@ export function CinematicFooter() {
       );
 
       gsap.fromTo(
-        [headingRef.current, linksRef.current],
+        [headingRef.current],
         { y: 50, opacity: 0 },
         {
           y: 0,
@@ -271,10 +278,10 @@ export function CinematicFooter() {
     }, wrapperRef);
 
     return () => ctx.revert();
-  }, []);
+  }, [motionPaused]);
 
   const scrollToTop = () => {
-    window.scrollTo({ top: 0, behavior: "smooth" });
+    window.scrollTo({ top: 0, behavior: window.matchMedia("(prefers-reduced-motion: reduce)").matches ? "auto" : "smooth" });
   };
 
   return (
@@ -283,10 +290,10 @@ export function CinematicFooter() {
 
       <div
         ref={wrapperRef}
-        className="relative h-screen w-full"
+        className="relative min-h-screen w-full"
         style={{ clipPath: "polygon(0% 0, 100% 0%, 100% 100%, 0 100%)" }}
       >
-        <footer className="fixed bottom-0 left-0 flex h-screen w-full flex-col justify-between overflow-hidden bg-background text-foreground cinematic-footer-wrapper">
+        <footer className="relative flex min-h-screen w-full flex-col justify-between overflow-hidden bg-background text-foreground cinematic-footer-wrapper">
           <div className="footer-aurora absolute left-1/2 top-1/2 h-[60vh] w-[80vw] -translate-x-1/2 -translate-y-1/2 animate-footer-breathe rounded-[50%] blur-[80px] pointer-events-none z-0" />
           <div className="footer-bg-grid absolute inset-0 z-0 pointer-events-none" />
 
@@ -297,39 +304,39 @@ export function CinematicFooter() {
             ARCADE
           </div>
 
-          <div className="absolute top-12 left-0 w-full overflow-hidden border-y border-border/50 bg-background/60 backdrop-blur-md py-4 z-10 -rotate-2 scale-110 shadow-2xl">
+          <div aria-hidden="true" className="absolute top-12 left-0 w-full overflow-hidden border-y border-border/50 bg-background/60 backdrop-blur-md py-4 z-10 -rotate-2 scale-110 shadow-2xl">
             <div className="flex w-max animate-footer-scroll-marquee text-xs md:text-sm font-bold tracking-[0.3em] text-muted-foreground uppercase">
               <MarqueeRun />
               <MarqueeRun />
             </div>
           </div>
 
-          <div className="relative z-10 flex flex-1 flex-col items-center justify-center px-6 mt-20 w-full max-w-5xl mx-auto">
+          <div className="relative z-10 flex flex-1 flex-col items-center justify-center px-4 pt-40 pb-16 w-full max-w-5xl mx-auto">
             <h2
               ref={headingRef}
-              className="text-5xl md:text-8xl font-black footer-text-glow tracking-tighter mb-12 text-center"
+              className="text-[clamp(2rem,8vw,6rem)] font-black footer-text-glow tracking-tighter mb-12 text-center"
             >
-              Ready to enter?
+              Explore the project.
             </h2>
 
-            <div ref={linksRef} className="flex flex-col items-center gap-6 w-full">
+            <div className="flex flex-col items-center gap-6 w-full">
               <div className="flex flex-wrap justify-center gap-4 w-full">
                 <MagneticButton
                   as={Link}
-                  href="/app"
-                  className="footer-glass-pill px-10 py-5 rounded-full text-foreground font-bold text-sm md:text-base flex items-center gap-3 group"
+                  href="/about"
+                  className="footer-glass-pill px-5 py-4 rounded-full max-w-full break-words text-foreground font-bold text-sm md:text-base flex items-center gap-3 group"
                 >
                   <ShieldCheck className="w-5 h-5 text-muted-foreground group-hover:text-foreground transition-colors" />
-                  Enter the arcade
+                  Architecture
                 </MagneticButton>
 
                 <MagneticButton
                   as={Link}
-                  href="/games"
-                  className="footer-glass-pill px-10 py-5 rounded-full text-foreground font-bold text-sm md:text-base flex items-center gap-3 group"
+                  href="https://github.com/theblockcade/stellarcade"
+                  className="footer-glass-pill px-5 py-4 rounded-full max-w-full break-words text-foreground font-bold text-sm md:text-base flex items-center gap-3 group"
                 >
-                  <Trophy className="w-5 h-5 text-muted-foreground group-hover:text-foreground transition-colors" />
-                  Browse games
+                  <BookOpen className="w-5 h-5 text-muted-foreground group-hover:text-foreground transition-colors" />
+                  Repository
                 </MagneticButton>
               </div>
 
@@ -337,49 +344,49 @@ export function CinematicFooter() {
                 <MagneticButton
                   as={Link}
                   href="/about"
-                  className="footer-glass-pill px-6 py-3 rounded-full text-muted-foreground font-medium text-xs md:text-sm hover:text-foreground"
+                  className="footer-glass-pill px-4 py-3 rounded-full max-w-full break-words text-muted-foreground font-medium text-xs md:text-sm hover:text-foreground"
                 >
                   About
                 </MagneticButton>
                 <MagneticButton
                   as={Link}
                   href="/verify"
-                  className="footer-glass-pill px-6 py-3 rounded-full text-muted-foreground font-medium text-xs md:text-sm hover:text-foreground"
+                  className="footer-glass-pill px-4 py-3 rounded-full max-w-full break-words text-muted-foreground font-medium text-xs md:text-sm hover:text-foreground"
                 >
                   Verify
                 </MagneticButton>
                 <MagneticButton
                   as={Link}
                   href="/cleanup"
-                  className="footer-glass-pill px-6 py-3 rounded-full text-muted-foreground font-medium text-xs md:text-sm hover:text-foreground"
+                  className="footer-glass-pill px-4 py-3 rounded-full max-w-full break-words text-muted-foreground font-medium text-xs md:text-sm hover:text-foreground"
                 >
                   Cleanup
                 </MagneticButton>
                 <MagneticButton
                   as={Link}
                   href="/portfolio"
-                  className="footer-glass-pill px-6 py-3 rounded-full text-muted-foreground font-medium text-xs md:text-sm hover:text-foreground"
+                  className="footer-glass-pill px-4 py-3 rounded-full max-w-full break-words text-muted-foreground font-medium text-xs md:text-sm hover:text-foreground"
                 >
                   Portfolio
                 </MagneticButton>
                 <MagneticButton
                   as="a"
                   href="#faq"
-                  className="footer-glass-pill px-6 py-3 rounded-full text-muted-foreground font-medium text-xs md:text-sm hover:text-foreground"
+                  className="footer-glass-pill px-4 py-3 rounded-full max-w-full break-words text-muted-foreground font-medium text-xs md:text-sm hover:text-foreground"
                 >
                   FAQ
                 </MagneticButton>
                 <MagneticButton
                   as={Link}
                   href="/terms"
-                  className="footer-glass-pill px-6 py-3 rounded-full text-muted-foreground font-medium text-xs md:text-sm hover:text-foreground"
+                  className="footer-glass-pill px-4 py-3 rounded-full max-w-full break-words text-muted-foreground font-medium text-xs md:text-sm hover:text-foreground"
                 >
                   Terms
                 </MagneticButton>
                 <MagneticButton
                   as={Link}
                   href="/privacy"
-                  className="footer-glass-pill px-6 py-3 rounded-full text-muted-foreground font-medium text-xs md:text-sm hover:text-foreground"
+                  className="footer-glass-pill px-4 py-3 rounded-full max-w-full break-words text-muted-foreground font-medium text-xs md:text-sm hover:text-foreground"
                 >
                   Privacy
                 </MagneticButton>
@@ -392,17 +399,17 @@ export function CinematicFooter() {
               © 2026 StellarCade. All rights reserved.
             </div>
 
-            <div className="footer-glass-pill px-6 py-3 rounded-full flex items-center gap-2 order-1 md:order-2 cursor-default border-border/50">
+            <div className="footer-glass-pill px-4 py-3 rounded-full max-w-full break-words flex flex-wrap justify-center items-center gap-2 order-1 md:order-2 cursor-default border-border/50">
               <span className="text-muted-foreground text-[10px] md:text-xs font-bold uppercase tracking-widest">
-                Verifiably fair
+                Testnet only
               </span>
               <span className="text-muted-foreground/40">·</span>
               <span className="text-muted-foreground text-[10px] md:text-xs font-bold uppercase tracking-widest">
-                Non-custodial
+                No real-value funds
               </span>
               <span className="text-muted-foreground/40">·</span>
               <span className="text-muted-foreground text-[10px] md:text-xs font-bold uppercase tracking-widest">
-                On-chain
+                Open source
               </span>
             </div>
 

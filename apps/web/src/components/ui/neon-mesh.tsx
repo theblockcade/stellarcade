@@ -64,7 +64,7 @@ export function NeonMesh({ title = "", subtitle = "", description = "", classNam
   useEffect(() => {
     const canvas = canvasRef.current;
     const container = containerRef.current;
-    if (!canvas || !container) return;
+    if (!canvas || !container || window.matchMedia("(prefers-reduced-motion: reduce)").matches) return;
 
     const ctx = canvas.getContext("2d", { alpha: false });
     if (!ctx) return;
@@ -354,7 +354,7 @@ export function NeonMesh({ title = "", subtitle = "", description = "", classNam
       ref={containerRef}
       className={cn("relative w-full h-screen overflow-hidden select-none bg-background", className)}
     >
-      <canvas ref={canvasRef} className="absolute inset-0 block cursor-crosshair" />
+      <canvas ref={canvasRef} className="absolute inset-0 block cursor-crosshair" aria-hidden="true" />
 
       {(title || subtitle || description) && (
         <div className="relative z-10 flex h-full flex-col items-center justify-center text-center px-4 pointer-events-none mix-blend-difference text-white">

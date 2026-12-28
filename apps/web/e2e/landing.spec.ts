@@ -23,6 +23,7 @@ test.describe("Landing & Navigation", () => {
   });
 
   test("keeps the development disclosures readable at mobile and desktop widths", async ({ page }) => {
+    await page.emulateMedia({ reducedMotion: "reduce" });
     for (const width of [320, 390, 768, 1440]) {
       await page.setViewportSize({ width, height: 900 });
       await page.goto("/");
@@ -41,11 +42,15 @@ test.describe("Landing & Navigation", () => {
         await menu.click();
         await expect(page.getByRole("link", { name: "Fairness", exact: true })).toBeVisible();
         expect(await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth + 1)).toBe(true);
-        await menu.click();
+        await menu.press("Escape");
+        await expect(menu).toHaveAttribute("aria-expanded", "false");
+        await expect(menu).toBeFocused();
       }
-      const question = page.locator("details").first();
-      await question.locator("summary").click();
-      await expect(question.locator("p")).toBeVisible();
+      const question = page.getByRole("button", { name: /Is this Mainnet/ });
+      await question.focus();
+      await question.press("Enter");
+      await expect(question).toHaveAttribute("aria-expanded", "true");
+      await expect(question).toContainText("Testnet assets have no real monetary value");
       expect(await disclosure.evaluate((element) => element.scrollWidth <= element.clientWidth + 1)).toBe(true);
       expect(await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth + 1)).toBe(true);
     }
