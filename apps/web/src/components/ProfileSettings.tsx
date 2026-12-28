@@ -53,7 +53,7 @@ function shortenAddress(address: string): string {
 
 const ProfileSettings: React.FC = () => {
   const wallet = useWalletStatus();
-  const { profile, isLoading } = useProfile();
+  const { profile, isLoading, error: profileError } = useProfile();
   const balance = useXlmBalance();
 
   const [mounted, setMounted] = useState(false);
@@ -82,9 +82,27 @@ const ProfileSettings: React.FC = () => {
 
   const localError = username.trim() ? validateUsername(username) : null;
   const isDirty = Boolean(profile && username.trim() !== (profile.username ?? "").trim());
-  const canSave = isDirty && !localError && !saving && Boolean(profile?.address);
+  const identityAvailable =
+    mounted &&
+    walletMeta.connected &&
+    !isLoading &&
+    !profileError &&
+    Boolean(profile?.address && profile.address === walletMeta.address);
+  const canSave = identityAvailable && isDirty && !localError && !saving;
+  const identityMessage = !mounted || !walletMeta.connected
+    ? "Profile unavailable while disconnected."
+    : isLoading
+      ? "Loading profile..."
+      : profileError
+        ? "Profile could not be loaded. Display name cannot be verified."
+        : !profile
+          ? "No profile was found."
+          : !identityAvailable
+            ? "Profile identity unavailable for this address."
+            : "Your display name is linked to your connected Stellar wallet address and must be unique.";
 
   const handleSave = async () => {
+    if (!canSave) return;
     setError(null);
     setSuccess(null);
 
@@ -126,24 +144,25 @@ const ProfileSettings: React.FC = () => {
 
   const avatarInitial = useMemo(() => {
     if (!mounted) return "?";
-    if (username) return username.charAt(0).toUpperCase();
+    if (identityAvailable && username) return username.charAt(0).toUpperCase();
     if (walletMeta.address) return walletMeta.address.charAt(0).toUpperCase();
     return "?";
-  }, [mounted, username, walletMeta.address]);
+  }, [mounted, username, walletMeta.address, identityAvailable]);
 
   const telegramLinked = Boolean(
-    profile?.telegramLinked || profile?.telegramHandle || profile?.telegramUserId,
+    identityAvailable && (profile?.telegramLinked || profile?.telegramHandle || profile?.telegramUserId),
   );
 
   return (
     <section
-      className="profile-page mx-auto flex w-full max-w-4xl flex-col gap-6"
+      className="profile-page @container mx-auto flex w-full min-w-0 max-w-4xl flex-col gap-6 [overflow-wrap:anywhere]"
       aria-labelledby="profile-settings-heading"
     >
       <PageHeader
         icon={<User />}
+        className="[&>div.relative>div:first-child]:flex-wrap"
         title="Profile"
-        description="Your display name is tied to your connected Stellar wallet. StellarCade never holds your keys."
+        description="View identity details for the Stellar Testnet application."
         eyebrow={
           mounted && walletMeta.connected ? (
             <Badge variant="outline" className="gap-1.5 border-primary/40 text-primary">
@@ -164,7 +183,7 @@ const ProfileSettings: React.FC = () => {
 
       {/* Identity */}
       <div
-        className="profile-identity-card flex flex-col items-center gap-6 rounded-2xl border border-border bg-card/60 p-6 backdrop-blur-sm sm:flex-row sm:items-start"
+        className="profile-identity-card flex flex-col items-center gap-4 rounded-2xl border border-border bg-card/60 p-4 backdrop-blur-sm @lg:flex-row @lg:items-start @lg:p-6"
         data-testid="profile-identity-card"
       >
         <div
@@ -174,7 +193,7 @@ const ProfileSettings: React.FC = () => {
           <span className="profile-avatar__initial">{avatarInitial}</span>
         </div>
 
-        <div className="profile-info flex w-full flex-1 flex-col gap-3 text-center sm:text-left">
+        <div className="profile-info flex w-full min-w-0 flex-1 flex-col gap-3 text-left">
           <form
             onSubmit={(evt) => {
               evt.preventDefault();
@@ -182,47 +201,47 @@ const ProfileSettings: React.FC = () => {
             }}
             className="flex w-full flex-col gap-2"
           >
-            <label htmlFor="profile-username" className="sr-only">
-              Username
+            <label htmlFor="profile-username" className="text-sm font-semibold text-foreground">
+              Display name
             </label>
-            <div className="flex w-full flex-col items-stretch gap-3 sm:flex-row sm:items-center">
+            <div className="flex w-full min-w-0 flex-col items-stretch gap-3 @2xl:flex-row @2xl:items-center">
               <input
                 id="profile-username"
                 className={cn(
-                  "profile-username-input flex-1 rounded-xl border bg-background/60 px-4 py-2.5 font-semibold text-foreground outline-none transition-colors",
+                  "profile-username-input min-w-0 w-full flex-1 rounded-xl border bg-background/60 px-4 py-2.5 font-semibold text-foreground outline-none transition-colors",
                   "placeholder:font-normal placeholder:text-muted-foreground/60 focus-visible:ring-[3px] focus-visible:ring-primary/20",
-                  localError
+                  identityAvailable && localError
                     ? "border-destructive/60"
                     : "border-border focus-visible:border-primary/60",
                 )}
                 type="text"
-                value={username}
+                value={identityAvailable ? username : ""}
                 onChange={(e) => setUsername(e.target.value)}
-                placeholder={isLoading ? "Loading…" : "Enter display name"}
+                placeholder={isLoading ? "Loading..." : identityAvailable ? "Enter display name" : "Unavailable"}
+                disabled={!identityAvailable}
+                aria-describedby="profile-identity-message"
                 maxLength={USERNAME_MAX}
                 autoComplete="off"
-                aria-invalid={Boolean(localError)}
+                aria-invalid={identityAvailable && Boolean(localError)}
                 data-testid="profile-username-input"
               />
               <Button
                 type="submit"
                 variant="brand"
                 disabled={!canSave}
-                className="profile-save-btn shrink-0"
+                className="profile-save-btn min-h-11 h-auto shrink-0 whitespace-normal text-wrap py-2 disabled:bg-muted disabled:text-muted-foreground disabled:opacity-100"
                 data-testid="profile-settings-save"
               >
                 {saving ? <Loader2 className="animate-spin" /> : null}
-                {saving ? "Saving…" : isDirty ? "Save changes" : "Saved"}
+                {saving ? "Saving..." : "Save changes"}
               </Button>
             </div>
-            {localError ? (
-              <p className="text-xs font-medium text-rose-400">{localError}</p>
-            ) : (
-              <p className="text-xs text-muted-foreground">
-                Your display name is linked to your connected Stellar wallet address and must be
-                unique.
-              </p>
-            )}
+            <p id="profile-identity-message" role="status" className={cn(
+              "text-sm text-muted-foreground",
+              identityAvailable && localError && "text-rose-400",
+            )}>
+              {identityAvailable && localError ? localError : identityMessage}
+            </p>
           </form>
 
           {mounted && walletMeta.address && (
@@ -256,7 +275,7 @@ const ProfileSettings: React.FC = () => {
               </Badge>
             )}
 
-            {profile?.ageConfirmedAt ? (
+            {identityAvailable && profile?.ageConfirmedAt ? (
               <Badge variant="outline" className="gap-1.5 border-emerald-400/30 text-emerald-400">
                 <ShieldCheck className="size-3" aria-hidden />
                 18+ confirmed
@@ -272,7 +291,7 @@ const ProfileSettings: React.FC = () => {
                 <span className="size-1.5 rounded-full bg-sky-400" aria-hidden />
                 Telegram: {profile?.telegramHandle || `@user_${profile?.telegramUserId}`}
               </Badge>
-            ) : (
+            ) : identityAvailable ? (
               <a
                 href="/link"
                 className="inline-flex items-center gap-1.5 rounded-full border border-border bg-background/40 px-3 py-1 text-xs font-semibold text-muted-foreground transition-colors hover:border-sky-500/50 hover:text-sky-300"
@@ -281,7 +300,7 @@ const ProfileSettings: React.FC = () => {
                 <Send className="size-3" aria-hidden />
                 Link Telegram
               </a>
-            )}
+            ) : null}
           </div>
         </div>
       </div>
@@ -291,7 +310,7 @@ const ProfileSettings: React.FC = () => {
         <h2 className="mb-3 text-[11px] font-semibold tracking-[0.14em] text-muted-foreground uppercase">
           Wallet
         </h2>
-        <div className="grid grid-cols-1 gap-4 sm:grid-cols-3" data-testid="profile-wallet-row">
+        <div className="grid grid-cols-1 gap-4 @3xl:grid-cols-3 [&_p]:break-words [&_.truncate]:whitespace-normal [&_.truncate]:overflow-visible" data-testid="profile-wallet-row">
           <StatTile
             label="Balance"
             value={
@@ -299,7 +318,7 @@ const ProfileSettings: React.FC = () => {
             }
             empty={!mounted || !walletMeta.connected}
             caption={
-              !mounted || !walletMeta.connected ? "Not connected" : "Live from Horizon"
+              !mounted || !walletMeta.connected ? "Not connected" : "Balance from backend; freshness unverified"
             }
             data-testid="profile-wallet-balance"
           />
@@ -321,17 +340,17 @@ const ProfileSettings: React.FC = () => {
         <h2 className="mb-3 text-[11px] font-semibold tracking-[0.14em] text-muted-foreground uppercase">
           Stats
         </h2>
-        <div className="grid grid-cols-2 gap-4 sm:grid-cols-4" data-testid="profile-stats-grid">
+        <div className="grid grid-cols-[repeat(auto-fit,minmax(min(100%,10rem),1fr))] gap-4 [&_p]:break-words [&_.truncate]:whitespace-normal [&_.truncate]:overflow-visible" data-testid="profile-stats-grid">
           {/* No settlement data source exists yet, so these read empty rather
               than showing invented lifetime figures. */}
-          <StatTile label="Games played" value="0" empty caption="No rounds settled yet" />
-          <StatTile label="Win rate" value="0%" empty caption="Needs at least one round" />
-          <StatTile label="Badges" value="0" empty caption="No badges minted yet" />
+          <StatTile label="Games played" value="" empty caption="Data unavailable" />
+          <StatTile label="Win rate" value="" empty caption="Data unavailable" />
+          <StatTile label="Badges" value="" empty caption="Data unavailable" />
           <StatTile
             label="Member since"
-            value={formatDate(profile?.createdAt)}
-            empty={!profile?.createdAt}
-            caption="Account created"
+            value={formatDate(identityAvailable ? profile?.createdAt : undefined)}
+            empty={!identityAvailable || !profile?.createdAt}
+            caption={identityAvailable && profile?.createdAt ? "Account created" : "Date unavailable"}
             data-testid="profile-member-since"
           />
         </div>
