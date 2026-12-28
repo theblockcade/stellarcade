@@ -59,7 +59,7 @@ describe('ProfileSettings page', () => {
     mockGetProfile.mockResolvedValueOnce({
       success: true,
       data: {
-        address: 'GABC123',
+        address: 'GTEST1234567890',
         username: 'alice',
         createdAt: '2025-01-01T12:00:00Z',
       },
@@ -76,7 +76,7 @@ describe('ProfileSettings page', () => {
     mockGetProfile.mockResolvedValueOnce({
       success: true,
       data: {
-        address: 'GABC123',
+        address: 'GTEST1234567890',
         username: 'alice',
         createdAt: '2025-01-01T12:00:00Z',
       },
@@ -101,7 +101,7 @@ describe('ProfileSettings page', () => {
     mockGetProfile.mockResolvedValueOnce({
       success: true,
       data: {
-        address: 'GABC123',
+        address: 'GTEST1234567890',
         username: 'alice',
         createdAt: '2025-01-01T12:00:00Z',
       },
@@ -120,7 +120,7 @@ describe('ProfileSettings page', () => {
     mockGetProfile.mockResolvedValueOnce({
       success: true,
       data: {
-        address: 'GABC123',
+        address: 'GTEST1234567890',
         username: 'alice',
         createdAt: '2025-01-01T12:00:00Z',
       },
@@ -128,7 +128,7 @@ describe('ProfileSettings page', () => {
     mockUpdateProfile.mockResolvedValueOnce({
       success: true,
       data: {
-        address: 'GABC123',
+        address: 'GTEST1234567890',
         username: 'alice_updated',
         createdAt: '2025-01-01T12:00:00Z',
       },
@@ -157,7 +157,7 @@ describe('ProfileSettings page', () => {
     mockGetProfile.mockResolvedValueOnce({
       success: true,
       data: {
-        address: 'GABC123',
+        address: 'GTEST1234567890',
         username: 'alice',
         createdAt: '2025-01-01T12:00:00Z',
       },
@@ -191,7 +191,7 @@ describe('ProfileSettings page', () => {
     mockGetProfile.mockResolvedValueOnce({
       success: true,
       data: {
-        address: 'GABC123',
+        address: 'GTEST1234567890',
         username: 'alice',
         createdAt: '2025-01-01T12:00:00Z',
       },
@@ -208,7 +208,7 @@ describe('ProfileSettings page', () => {
     mockGetProfile.mockResolvedValueOnce({
       success: true,
       data: {
-        address: 'GABC123',
+        address: 'GTEST1234567890',
         username: 'alice',
         createdAt: '2025-01-01T12:00:00Z',
       },
@@ -222,4 +222,67 @@ describe('ProfileSettings page', () => {
       expect(memberSince.textContent).not.toBe('—');
     });
   });
+  it('distinguishes disconnected identity from a saved profile or confirmed empty stats', async () => {
+    walletStatusState.address = null;
+    walletStatusState.capabilities = { isConnected: false };
+    render(<ProfileSettings />);
+
+    expect(screen.getByRole('textbox', { name: 'Display name' })).toBeDisabled();
+    expect(screen.getByRole('button', { name: 'Save changes' })).toBeDisabled();
+    expect(screen.getByRole('status')).toHaveTextContent('Profile unavailable while disconnected.');
+    expect(screen.queryByText('Saved')).not.toBeInTheDocument();
+    expect(screen.getAllByText('Data unavailable')).toHaveLength(3);
+    expect(screen.getByText('Date unavailable')).toBeInTheDocument();
+    expect(screen.queryByText('No rounds settled yet')).not.toBeInTheDocument();
+    expect(mockUpdateProfile).not.toHaveBeenCalled();
+  });
+
+  it('announces lookup failure without presenting a missing profile or enabling editing', async () => {
+    mockGetProfile.mockResolvedValueOnce({
+      success: false,
+      error: { code: 'API_SERVER_ERROR', domain: 'api', status: 503, message: 'Service unavailable', severity: 'terminal' },
+    });
+    render(<ProfileSettings />);
+
+    await waitFor(() =>
+      expect(screen.getByRole('status')).toHaveTextContent('Profile could not be loaded.'),
+    );
+    expect(screen.getByRole('textbox', { name: 'Display name' })).toBeDisabled();
+    expect(screen.getByRole('button', { name: 'Save changes' })).toBeDisabled();
+    expect(screen.queryByText('No profile was found.')).not.toBeInTheDocument();
+    expect(screen.queryByText('Saved')).not.toBeInTheDocument();
+    expect(mockUpdateProfile).not.toHaveBeenCalled();
+  });
+
+  it('shows a confirmed missing profile separately from a lookup failure', async () => {
+    mockGetProfile.mockResolvedValueOnce({
+      success: false,
+      error: { code: 'API_NOT_FOUND', domain: 'api', status: 404, message: 'Not found', severity: 'terminal' },
+    });
+    render(<ProfileSettings />);
+
+    await waitFor(() =>
+      expect(screen.getByRole('status')).toHaveTextContent('No profile was found.'),
+    );
+    expect(screen.getByRole('textbox', { name: 'Display name' })).toBeDisabled();
+    expect(screen.getByRole('button', { name: 'Save changes' })).toBeDisabled();
+    expect(screen.queryByText(/Profile could not be loaded/)).not.toBeInTheDocument();
+  });
+
+  it('does not expose a profile belonging to another address', async () => {
+    mockGetProfile.mockResolvedValueOnce({
+      success: true,
+      data: { address: 'GOTHER', username: 'private_name', createdAt: '2025-01-01T12:00:00Z', telegramHandle: '@private_handle' },
+    });
+    render(<ProfileSettings />);
+
+    await waitFor(() =>
+      expect(screen.getByRole('status')).toHaveTextContent('Profile identity unavailable for this address.'),
+    );
+    expect(screen.getByRole('textbox', { name: 'Display name' })).toHaveValue('');
+    expect(screen.getByRole('button', { name: 'Save changes' })).toBeDisabled();
+    expect(screen.queryByText(/private_handle/)).not.toBeInTheDocument();
+    expect(screen.getByTestId('profile-member-since')).toHaveTextContent('Date unavailable');
+  });
+
 });
