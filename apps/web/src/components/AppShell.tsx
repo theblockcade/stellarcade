@@ -267,7 +267,7 @@ const AppShellContent: React.FC<{ children: React.ReactNode }> = ({ children }) 
 
       <AppSidebar currentRoute={route} onNavigate={handleNavigate} />
 
-      <SidebarInset>
+      <SidebarInset className="min-w-0">
         {/*
           Header chrome sits one step up the surface ramp (bg-chrome), not on
           --background: painted the page's own colour it read as an invisible
@@ -277,7 +277,7 @@ const AppShellContent: React.FC<{ children: React.ReactNode }> = ({ children }) 
           carry it alone now.
         */}
         <header
-          className="sticky top-0 z-30 flex min-h-14 items-center justify-between gap-4 border-b border-border/60 bg-chrome px-3 backdrop-blur-xl sm:px-4"
+          className="sticky top-0 z-30 flex min-h-14 flex-wrap items-center justify-between gap-2 border-b border-border/60 bg-chrome px-3 backdrop-blur-xl sm:px-4"
           role="banner"
         >
           <div className="flex min-w-0 items-center gap-2">
@@ -303,7 +303,7 @@ const AppShellContent: React.FC<{ children: React.ReactNode }> = ({ children }) 
             </Button>
           </div>
 
-          <div className="flex shrink-0 items-center gap-2">
+          <div className="flex min-w-0 flex-wrap items-center gap-2">
             {/* Small screens lose the centred palette bar, so the shortcut
                 needs its own affordance rather than vanishing entirely. */}
             <Button
@@ -332,7 +332,7 @@ const AppShellContent: React.FC<{ children: React.ReactNode }> = ({ children }) 
           <div className="mx-auto flex max-w-350 flex-col items-center justify-between gap-3 sm:flex-row">
             <p>{t("footer.copyright", "© 2026 StellarCade. All rights reserved.")}</p>
 
-            <div className="flex items-center gap-4 font-semibold">
+            <div className="flex flex-wrap items-center gap-4 font-semibold">
               <a href="/about" className="transition-colors hover:text-primary">{t("footer.about", "About")}</a>
               <a href="/terms" className="transition-colors hover:text-primary">{t("footer.terms", "Terms")}</a>
               <a href="/privacy" className="transition-colors hover:text-primary">{t("footer.privacy", "Privacy")}</a>

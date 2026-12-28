@@ -1,297 +1,170 @@
 "use client";
 
-import React, { useState, useEffect } from "react";
-import {
-  Settings as SettingsIcon,
-  Shield,
-  Sliders,
-  CheckCircle2,
-  Trash2,
-} from "lucide-react";
-import { motion } from "framer-motion";
-
-import { PageHeader } from "../../../src/components/ui/page-header";
+import React, { useEffect, useState } from "react";
+import { CircleAlert, CheckCircle2, Sliders, Trash2, Volume2 } from "lucide-react";
 import { AmbientSoundMixer } from "../../../src/components";
-import { cn } from "../../../src/lib/utils";
 import {
+  clearDashboardSessionContext,
   getTableDensityPreference,
   persistTableDensityPreference,
   type TableDensityPreference,
 } from "../../../src/services/global-state-store";
 
-/* ── Building blocks ────────────────────────────────────────────────────── */
+type Feedback = { tone: "success" | "error" | "neutral"; message: string };
 
-function SettingsCard({
-  icon,
-  title,
-  tone = "default",
-  children,
-}: {
-  icon: React.ReactNode;
-  title: string;
-  tone?: "default" | "danger";
-  children: React.ReactNode;
-}) {
-  return (
-    <section className="rounded-2xl border border-border bg-card/60 backdrop-blur-sm">
-      <h2
-        className={cn(
-          "flex items-center gap-2 border-b border-border/70 px-5 py-4 text-sm font-semibold text-foreground [&_svg]:size-4.5",
-          tone === "danger" ? "[&_svg]:text-destructive" : "[&_svg]:text-primary",
-        )}
-      >
-        {icon}
-        {title}
-      </h2>
-      <div className="divide-y divide-border/70">{children}</div>
-    </section>
-  );
-}
-
-function SettingRow({
-  title,
-  description,
-  control,
-}: {
-  title: string;
-  description: string;
-  control: React.ReactNode;
-}) {
-  return (
-    <div className="flex flex-wrap items-center justify-between gap-4 px-5 py-4">
-      <div className="min-w-0 max-w-xl">
-        <p className="text-sm font-semibold text-foreground">{title}</p>
-        <p className="mt-0.5 text-[13px] text-muted-foreground">{description}</p>
-      </div>
-      <div className="shrink-0">{control}</div>
-    </div>
-  );
-}
-
-/**
- * A real `role="switch"` rather than a styled button with a text label.
- * Screen readers announce on/off state from aria-checked, so the visible
- * label no longer has to carry it.
- */
-function Switch({
-  checked,
-  onChange,
-  label,
-}: {
-  checked: boolean;
-  onChange: (next: boolean) => void;
-  label: string;
-}) {
-  return (
-    <button
-      type="button"
-      role="switch"
-      aria-checked={checked}
-      aria-label={label}
-      onClick={() => onChange(!checked)}
-      className={cn(
-        "relative inline-flex h-6 w-11 shrink-0 items-center rounded-full border transition-colors",
-        "focus-visible:ring-[3px] focus-visible:ring-primary/30 focus-visible:outline-none",
-        checked ? "border-primary bg-primary/25" : "border-border bg-background/60",
-      )}
-    >
-      <span
-        className={cn(
-          "inline-block size-4 rounded-full transition-transform",
-          checked ? "translate-x-6 bg-primary" : "translate-x-1 bg-muted-foreground",
-        )}
-        aria-hidden
-      />
-    </button>
-  );
-}
-
-function SegmentedChoice<T extends string>({
-  label,
-  value,
-  options,
-  onChange,
-}: {
-  label: string;
-  value: T;
-  options: ReadonlyArray<{ id: T; label: string }>;
-  onChange: (next: T) => void;
-}) {
+function Result({ id, feedback }: { id: string; feedback: Feedback | null }) {
   return (
     <div
-      role="group"
-      aria-label={label}
-      className="flex rounded-lg border border-border bg-background/50 p-0.5"
+      id={id}
+      role="status"
+      aria-live="polite"
+      aria-atomic="true"
+      className={feedback ? "mt-3 flex items-start gap-2 rounded-lg border border-border bg-background/50 p-[12px] text-sm leading-relaxed" : ""}
     >
-      {options.map((option) => (
-        <button
-          key={option.id}
-          type="button"
-          onClick={() => onChange(option.id)}
-          aria-pressed={value === option.id}
-          className={cn(
-            "rounded-md px-3 py-1.5 text-xs font-semibold transition-colors",
-            value === option.id
-              ? "bg-primary text-primary-foreground"
-              : "text-muted-foreground hover:text-foreground",
-          )}
-        >
-          {option.label}
-        </button>
-      ))}
+      {feedback && (
+        <>
+          {feedback.tone === "error" ? (
+            <CircleAlert className="mt-0.5 shrink-0 text-amber-400" size={17} aria-hidden="true" />
+          ) : feedback.tone === "success" ? (
+            <CheckCircle2 className="mt-0.5 shrink-0 text-primary" size={17} aria-hidden="true" />
+          ) : null}
+          <span className="min-w-0">{feedback.message}</span>
+        </>
+      )}
     </div>
   );
 }
 
-/* ── Page ───────────────────────────────────────────────────────────────── */
-
 const DENSITY_OPTIONS = [
-  { id: "standard", label: "Standard" },
-  { id: "compact", label: "Compact" },
-] as const satisfies ReadonlyArray<{ id: TableDensityPreference; label: string }>;
+  { id: "standard", label: "Standard", description: "More space between rows." },
+  { id: "compact", label: "Compact", description: "Less space between rows." },
+] as const satisfies ReadonlyArray<{ id: TableDensityPreference; label: string; description: string }>;
 
 export default function SettingsPage() {
-  const [soundEnabled, setSoundEnabled] = useState(true);
-  const [autoVerify, setAutoVerify] = useState(true);
-  const [tableDensity, setTableDensity] = useState<TableDensityPreference>("compact");
-  const [savedSuccess, setSavedSuccess] = useState(false);
+  const [tableDensity, setTableDensity] = useState<TableDensityPreference>("standard");
+  const [densityFeedback, setDensityFeedback] = useState<Feedback | null>(null);
+  const [sessionFeedback, setSessionFeedback] = useState<Feedback | null>(null);
   const [isMixerOpen, setIsMixerOpen] = useState(false);
 
   useEffect(() => {
     setTableDensity(getTableDensityPreference("dashboard-surfaces"));
   }, []);
 
-  const triggerSaveAlert = () => {
-    setSavedSuccess(true);
-    setTimeout(() => setSavedSuccess(false), 2500);
-  };
-
-  const handleDensityChange = (density: TableDensityPreference) => {
-    setTableDensity(density);
-    persistTableDensityPreference("dashboard-surfaces", density);
-    triggerSaveAlert();
-  };
-
-  const handleClearCache = () => {
-    if (typeof window !== "undefined") {
-      localStorage.removeItem("stc_dashboard_session_seen_v1");
-      localStorage.removeItem("stc_dashboard_last_context_v1");
-      triggerSaveAlert();
+  function handleDensityChange(density: TableDensityPreference) {
+    if (!persistTableDensityPreference("dashboard-surfaces", density)) {
+      setDensityFeedback({
+        tone: "error",
+        message: "Not saved. Browser storage is unavailable. Your previous selection is unchanged.",
+      });
+      return;
     }
-  };
+    setTableDensity(density);
+    setDensityFeedback({
+      tone: "success",
+      message: "Dashboard display preference saved in this browser.",
+    });
+  }
+
+  function handleClearContext() {
+    const result = clearDashboardSessionContext();
+    const feedback: Record<typeof result, Feedback> = {
+      cleared: { tone: "success", message: "Dashboard context reset in this tab." },
+      empty: { tone: "neutral", message: "There was no saved dashboard context in this tab." },
+      partial: { tone: "error", message: "Some dashboard context was removed, but the reset could not be fully confirmed. Try again." },
+      unavailable: { tone: "error", message: "Reset could not be confirmed. Browser storage is unavailable. Try again." },
+    };
+    setSessionFeedback(feedback[result]);
+  }
 
   return (
-    <motion.div
-      initial={{ opacity: 0, y: 14 }}
-      animate={{ opacity: 1, y: 0 }}
-      transition={{ duration: 0.35 }}
-      className="mx-auto flex w-full max-w-5xl flex-col gap-6"
-    >
-      <PageHeader
-        icon={<SettingsIcon />}
-        title="System & Game Preferences"
-        description="Configure client-side gameplay behavior, cryptographic auto-verification, audio, and session security."
-        actions={
-          savedSuccess ? (
-            <span
-              role="status"
-              className="inline-flex items-center gap-1.5 rounded-full bg-primary/15 px-3.5 py-1.5 text-[13px] font-semibold text-primary"
-            >
-              <CheckCircle2 className="size-4" aria-hidden />
-              Saved locally
-            </span>
-          ) : null
-        }
-      />
+    <div className="mx-auto flex w-full max-w-4xl min-w-0 flex-col gap-6 [overflow-wrap:anywhere]">
+      <header className="min-w-0 rounded-2xl border border-border bg-card/60 p-[16px] sm:p-6">
+        <p className="text-sm font-semibold text-primary">Stellar Testnet only</p>
+        <h1 className="mt-2 text-2xl font-bold tracking-tight text-foreground sm:text-3xl">Browser preferences</h1>
+        <p className="mt-2 text-sm leading-relaxed text-muted-foreground">
+          Settings for this browser and tab. These controls do not change server availability, contracts, wallet keys or funds.
+        </p>
+      </header>
 
-      <SettingsCard icon={<Shield />} title="Provable Fairness & Audio">
-        <SettingRow
-          title="Background SHA-256 Auto-Verification"
-          description="Automatically verify revealed server seed commitments client-side after every round."
-          control={
-            <Switch
-              checked={autoVerify}
-              label="Background SHA-256 auto-verification"
-              onChange={(next) => {
-                setAutoVerify(next);
-                triggerSaveAlert();
-              }}
-            />
-          }
-        />
-        <SettingRow
-          title="Arcade Sound FX & Cues"
-          description="Play audio effects on round reveals, dice rolls, and jackpot prize disbursements."
-          control={
-            <div className="flex items-center gap-3">
-              <button
-                type="button"
-                onClick={() => setIsMixerOpen(true)}
-                className="rounded-lg border border-border bg-background/60 px-3 py-1.5 text-xs font-semibold text-foreground transition-colors hover:bg-background/90"
+      <section aria-labelledby="display-heading" className="min-w-0 rounded-2xl border border-border bg-card/60 p-[16px] sm:p-6">
+        <div className="flex flex-wrap items-start gap-2 text-primary">
+          <Sliders size={20} className="shrink-0" aria-hidden="true" />
+          <h2 id="display-heading" className="min-w-0 text-lg font-bold text-foreground">Dashboard display</h2>
+        </div>
+        <p className="mt-2 text-sm leading-relaxed text-muted-foreground">Choose the row spacing for dashboard tables. The preference is stored in this browser.</p>
+        <fieldset className="mt-4 min-w-0 border-0 p-0" aria-describedby="density-result">
+          <legend className="mb-2 text-sm font-semibold">Data table row density</legend>
+          <div className="grid gap-3 sm:grid-cols-2">
+            {DENSITY_OPTIONS.map((option) => (
+              <label
+                key={option.id}
+                className={`flex min-h-11 min-w-0 cursor-pointer items-start gap-3 rounded-xl border p-[14px] transition-colors focus-within:ring-2 focus-within:ring-primary ${tableDensity === option.id ? "border-primary bg-primary/10" : "border-border bg-background/50"}`}
               >
-                Open Sound Mixer
-              </button>
-              <Switch
-                checked={soundEnabled}
-                label="Arcade sound effects"
-                onChange={(next) => {
-                  setSoundEnabled(next);
-                  triggerSaveAlert();
-                }}
-              />
-            </div>
-          }
-        />
-      </SettingsCard>
+                <input type="radio" name="density" value={option.id}
+                  checked={tableDensity === option.id}
+                  onChange={() => handleDensityChange(option.id)}
+                  className="mt-1 size-4 shrink-0 accent-primary"
+                />
+                <span className="min-w-0">
+                  <span className="block text-sm font-semibold text-foreground">{option.label}</span>
+                  <span className="mt-1 block text-xs leading-relaxed text-muted-foreground">{option.description}</span>
+                </span>
+              </label>
+            ))}
+          </div>
+        </fieldset>
+        <Result id="density-result" feedback={densityFeedback} />
+      </section>
 
-      <SettingsCard icon={<Sliders />} title="Display & Table Density">
-        <SettingRow
-          title="Data Table Row Density"
-          description="Adjust table spacing across Live Arena, Match History, and Leaderboards."
-          control={
-            <SegmentedChoice
-              label="Data table row density"
-              value={tableDensity}
-              options={DENSITY_OPTIONS}
-              onChange={handleDensityChange}
-            />
-          }
-        />
-      </SettingsCard>
+      <section aria-labelledby="context-heading" className="min-w-0 rounded-2xl border border-border bg-card/60 p-[16px] sm:p-6">
+        <div className="flex flex-wrap items-start gap-2 text-primary">
+          <Trash2 size={20} className="shrink-0" aria-hidden="true" />
+          <h2 id="context-heading" className="min-w-0 text-lg font-bold text-foreground">This tab</h2>
+        </div>
+        <h3 className="mt-4 text-sm font-semibold">Reset dashboard context</h3>
+        <p className="mt-2 text-sm leading-relaxed text-muted-foreground">
+          Forget whether this tab has visited the dashboard and its last jump location. This does not clear drafts, filters, saved display preferences or other browser data.
+        </p>
+        <button
+          type="button"
+          onClick={handleClearContext}
+          aria-describedby="context-result"
+          className="mt-4 min-h-11 max-w-full rounded-lg border border-border bg-background/60 px-[14px] py-[10px] text-sm font-semibold whitespace-normal text-foreground hover:bg-background focus-visible:ring-2 focus-visible:ring-primary focus-visible:outline-none"
+        >
+          Reset dashboard context
+        </button>
+        <Result id="context-result" feedback={sessionFeedback} />
+      </section>
 
-      <SettingsCard icon={<Trash2 />} title="Session Storage & Cache" tone="danger">
-        <SettingRow
-          title="Clear Cached Context & Toolbars"
-          description="Reset dismissed onboarding tooltips, search filters, and draft inputs stored in browser storage."
-          control={
+      <section aria-labelledby="availability-heading" className="min-w-0 rounded-2xl border border-border bg-card/60 p-[16px] sm:p-6">
+        <h2 id="availability-heading" className="text-lg font-bold text-foreground">Other preferences</h2>
+        <dl className="mt-2 divide-y divide-border">
+          <div className="py-4">
+            <dt className="text-sm font-semibold">Background verification</dt>
+            <dd className="mt-1 text-sm leading-relaxed text-muted-foreground">Not currently configurable here. No automatic verification setting is saved by this page.</dd>
+          </div>
+          <div className="py-4">
+            <dt className="text-sm font-semibold">Sound effects toggle</dt>
+            <dd className="mt-1 text-sm leading-relaxed text-muted-foreground">Not currently configurable here. The existing mixer is available separately; this page does not confirm its persistence.
             <button
               type="button"
-              onClick={handleClearCache}
-              className="rounded-lg border border-destructive/40 bg-destructive/10 px-4 py-2 text-[13px] font-semibold text-rose-400 transition-colors hover:bg-destructive/20"
+              onClick={() => setIsMixerOpen(true)}
+              className="mt-3 inline-flex min-h-11 max-w-full flex-wrap items-center gap-2 rounded-lg border border-border bg-background/60 px-[14px] py-[10px] text-sm font-semibold whitespace-normal hover:bg-background focus-visible:ring-2 focus-visible:ring-primary focus-visible:outline-none"
             >
-              Clear Local Cache
+              <Volume2 size={17} aria-hidden="true" /> Open Sound Mixer
             </button>
-          }
-        />
-      </SettingsCard>
+            </dd>
+          </div>
+        </dl>
+      </section>
 
       {isMixerOpen && (
-        <div
-          role="presentation"
-          className="fixed inset-0 z-50 flex items-center justify-center bg-black/60 p-4 backdrop-blur-xs"
-          onClick={() => setIsMixerOpen(false)}
-        >
-          <div className="relative w-full max-w-lg" onClick={(e) => e.stopPropagation()}>
-            <AmbientSoundMixer
-              isOpen={isMixerOpen}
-              onClose={() => setIsMixerOpen(false)}
-              onConfigChange={() => {
-                triggerSaveAlert();
-              }}
-            />
+        <div role="presentation" className="fixed inset-0 z-50 flex items-center justify-center bg-black/60 p-4 backdrop-blur-xs" onClick={() => setIsMixerOpen(false)}>
+          <div className="relative w-full max-w-lg" onClick={(event) => event.stopPropagation()}>
+            <AmbientSoundMixer isOpen={isMixerOpen} onClose={() => setIsMixerOpen(false)} onConfigChange={() => { /* Mixer owns its config; its callback does not confirm persistence. */ }} />
           </div>
         </div>
       )}
-    </motion.div>
+    </div>
   );
 }
