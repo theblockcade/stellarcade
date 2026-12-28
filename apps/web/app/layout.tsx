@@ -33,7 +33,7 @@ const orbitron = Orbitron({
   display: "swap",
 });
 
-const title = "StellarCade | Elite Web3 Gaming";
+const title = "StellarCade | Experimental Stellar Testnet";
 const description =
   "A decentralized arcade on Stellar/Soroban — provably-fair games, prize pools, quests, and tournaments.";
 
