@@ -31,6 +31,13 @@ describe("TxStatusPanel", () => {
     expect(screen.getAllByText(/GABCDEFG/).length).toBeGreaterThan(0);
   });
 
+  it("marks every lifecycle step complete for a confirmed transaction", () => {
+    render(<TxStatusPanel phase={TxPhase.CONFIRMED} meta={{ ...mockMeta, phase: TxPhase.CONFIRMED }} />);
+    for (const step of ["submitted", "pending", "confirmed"]) {
+      expect(screen.getByTestId(`tx-status-panel-steps-item-${step}`)).toHaveAttribute("data-status", "completed");
+    }
+  });
+
   it("announces submitted transaction status through an aria-live region", () => {
     render(<TxStatusPanel phase={TxPhase.SUBMITTED} meta={mockMeta} />);
     const liveRegion = screen.getByTestId("tx-status-panel-live-region");
@@ -383,8 +390,11 @@ describe("TxStatusPanel", () => {
         fireEvent.click(copyBtn);
       });
 
-      expect(copyBtn).toHaveTextContent("✓");
-      expect(copyBtn).toHaveAttribute("aria-label", "Copied!");
+      expect(copyBtn).toHaveTextContent("Copy");
+      expect(copyBtn).toHaveAttribute("aria-label", "Copy transaction hash");
+      expect(screen.getByTestId("tx-status-panel-copy-status")).toHaveTextContent(
+        "Transaction hash copied.",
+      );
     });
 
     it("shows error feedback when copy fails", async () => {
@@ -407,8 +417,12 @@ describe("TxStatusPanel", () => {
         fireEvent.click(copyBtn);
       });
 
-      expect(copyBtn).toHaveTextContent("✗");
-      expect(copyBtn).toHaveAttribute("aria-label", "Copy failed");
+      expect(copyBtn).toHaveTextContent("Copy");
+      expect(copyBtn).toHaveAttribute("aria-label", "Copy transaction hash");
+      expect(screen.getByTestId("tx-status-panel-copy-status")).toHaveTextContent(
+        "Copy failed. Select the hash to copy manually.",
+      );
+      expect(screen.getByText(mockHash, { exact: true })).toBeInTheDocument();
     });
 
     it("reverts feedback state to idle after timeout", async () => {
@@ -426,14 +440,17 @@ describe("TxStatusPanel", () => {
         fireEvent.click(copyBtn);
       });
 
-      expect(copyBtn).toHaveTextContent("✓");
+      expect(screen.getByTestId("tx-status-panel-copy-status")).toHaveTextContent(
+        "Transaction hash copied.",
+      );
 
       act(() => {
         vi.advanceTimersByTime(2500);
       });
 
-      expect(copyBtn).toHaveTextContent("📋");
+      expect(copyBtn).toHaveTextContent("Copy");
       expect(copyBtn).toHaveAttribute("aria-label", "Copy transaction hash");
+      expect(screen.getByTestId("tx-status-panel-copy-status")).toBeEmptyDOMElement();
       vi.useRealTimers();
     });
 
@@ -453,20 +470,47 @@ describe("TxStatusPanel", () => {
       await act(async () => {
         fireEvent.click(copyBtn);
       });
-      expect(copyBtn).toHaveTextContent("✓");
+      expect(screen.getByTestId("tx-status-panel-copy-status")).toHaveTextContent(
+        "Transaction hash copied.",
+      );
 
       // Second copy immediately
       await act(async () => {
         fireEvent.click(copyBtn);
       });
-      expect(copyBtn).toHaveTextContent("✓");
+      expect(screen.getByTestId("tx-status-panel-copy-status")).toHaveTextContent(
+        "Transaction hash copied.",
+      );
       expect(writeTextMock).toHaveBeenCalledTimes(2);
+      expect(writeTextMock).toHaveBeenNthCalledWith(1, mockHash);
+      expect(writeTextMock).toHaveBeenNthCalledWith(2, mockHash);
     });
 
-    it("has aria-live polite on copy button for screen readers", () => {
+    it("keeps a stable copy name and a separate persistent accessible status", async () => {
+      Object.defineProperty(navigator, "clipboard", {
+        value: { writeText: vi.fn().mockResolvedValue(undefined) },
+        configurable: true,
+      });
       render(<TxStatusPanel phase={TxPhase.SUBMITTED} meta={mockMeta} />);
-      const copyBtn = screen.getByTestId("tx-status-panel-copy-btn");
-      expect(copyBtn).toHaveAttribute("aria-live", "polite");
+      const copyBtn = screen.getByRole("button", { name: "Copy transaction hash" });
+      const status = screen.getByTestId("tx-status-panel-copy-status");
+      expect(status).toHaveAttribute("role", "status");
+      expect(status).toHaveAttribute("aria-live", "polite");
+      expect(status).toHaveAttribute("aria-atomic", "true");
+      expect(status).toBeEmptyDOMElement();
+      expect(screen.getByText(mockHash, { exact: true })).toBeInTheDocument();
+      copyBtn.focus();
+      await act(async () => { fireEvent.click(copyBtn); });
+      expect(screen.getByRole("button", { name: "Copy transaction hash" })).toBe(copyBtn);
+      expect(copyBtn).toHaveFocus();
+      expect(status).toHaveTextContent("Transaction hash copied.");
+    });
+
+    it("does not expose copy feedback when the copy control is hidden", () => {
+      render(<TxStatusPanel phase={TxPhase.SUBMITTED} meta={mockMeta} showCopyButton={false} />);
+      expect(screen.queryByTestId("tx-status-panel-copy-btn")).not.toBeInTheDocument();
+      expect(screen.queryByTestId("tx-status-panel-copy-status")).not.toBeInTheDocument();
+      expect(screen.getByText(mockHash, { exact: true })).toBeInTheDocument();
     });
   });
 });

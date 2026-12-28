@@ -2,7 +2,7 @@
   display: flex;
   flex-direction: column;
   gap: 1.5rem;
-  padding: 1.5rem;
+  padding: clamp(1rem, 4vw, 1.5rem);
   border-radius: 1rem;
   background: var(--card-bg, rgba(255, 255, 255, 0.05));
   backdrop-filter: blur(10px);
@@ -31,6 +31,8 @@
 
 .tx-status-panel__header {
   display: flex;
+  flex-wrap: wrap;
+  min-width: 0;
   justify-content: space-between;
   align-items: center;
   gap: 1rem;
@@ -38,6 +40,8 @@
 
 .tx-status-panel__header-badges {
   display: flex;
+  flex-wrap: wrap;
+  max-width: 100%;
   align-items: center;
   gap: 0.75rem;
 }
@@ -47,65 +51,115 @@
   letter-spacing: 0.05em;
 }
 
-/* Timeline */
+/* Timeline: style the shared Timeline markup within this receipt only. */
 .tx-status-panel__timeline {
-  display: flex;
-  justify-content: space-between;
-  align-items: center;
-  position: relative;
-  padding: 1rem 0;
+  padding: 0.25rem 0;
+  min-width: 0;
 }
 
-.tx-status-panel__timeline::before {
-  content: "";
-  position: absolute;
-  top: 50%;
-  left: 0;
-  right: 0;
-  height: 2px;
-  background: rgba(255, 255, 255, 0.1);
-  transform: translateY(-50%);
-  z-index: 1;
+.tx-status-panel__timeline .sc-timeline {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: 0.75rem;
+  margin: 0;
+  padding: 0;
+  list-style: none;
 }
 
-.tx-status-step {
-  display: flex;
-  flex-direction: column;
-  align-items: center;
-  gap: 0.5rem;
-  z-index: 2;
-  flex: 1;
+.tx-status-panel__timeline .sc-timeline__item {
+  display: grid;
+  grid-template-rows: auto auto auto;
+  justify-items: start;
+  align-content: start;
+  gap: 0.375rem;
+  min-width: 0;
+  padding-top: 0.625rem;
+  border-top: 2px solid var(--sc-border-glass, rgba(255, 255, 255, 0.1));
 }
 
-.tx-status-step__dot {
-  width: 12px;
-  height: 12px;
+.tx-status-panel__timeline .sc-timeline__dot {
+  width: 0.625rem;
+  height: 0.625rem;
   border-radius: 50%;
-  background: var(--card-bg, #1a1a1a);
-  border: 2px solid rgba(255, 255, 255, 0.2);
-  transition: all 0.3s ease;
+  border: 2px solid var(--sc-text-dim, #a0a0a0);
 }
 
-.tx-status-step--active .tx-status-step__dot {
-  background: var(--primary-color, #3498db);
-  border-color: var(--primary-color, #3498db);
-  box-shadow: 0 0 10px var(--primary-color, rgba(52, 152, 219, 0.5));
+.tx-status-panel__timeline .sc-timeline__item--completed {
+  border-top-color: var(--sc-success, #22c55e);
 }
 
-.tx-status-step--completed .tx-status-step__dot {
-  background: var(--success-color, #2ecc71);
-  border-color: var(--success-color, #2ecc71);
+.tx-status-panel__timeline .sc-timeline__item--completed .sc-timeline__dot {
+  border-color: var(--sc-success, #22c55e);
+  background: var(--sc-success, #22c55e);
 }
 
-.tx-status-step__label {
-  font-size: 0.7rem;
+.tx-status-panel__timeline .sc-timeline__item--active {
+  border-top-color: var(--sc-info, #3b82f6);
+}
+
+.tx-status-panel__timeline .sc-timeline__item--active .sc-timeline__dot {
+  border-color: var(--sc-info, #3b82f6);
+}
+
+.tx-status-panel__timeline .sc-timeline__item--error {
+  border-top-color: var(--sc-error, #ef4444);
+}
+
+.tx-status-panel__timeline .sc-timeline__item--error .sc-timeline__dot {
+  border-color: var(--sc-error, #ef4444);
+  background: var(--sc-error, #ef4444);
+}
+
+.tx-status-panel__timeline .sc-timeline__label {
+  font-size: 0.875rem;
   font-weight: 600;
-  color: var(--text-muted, rgba(255, 255, 255, 0.4));
-  text-align: center;
+  overflow-wrap: anywhere;
 }
 
-.tx-status-step--active .tx-status-step__label {
-  color: white;
+.tx-status-panel__timeline .sc-timeline__timestamp,
+.tx-status-panel__timeline .sc-timeline__metadata {
+  font-size: 0.75rem;
+  line-height: 1.4;
+  color: var(--sc-text-dim, #a0a0a0);
+  overflow-wrap: anywhere;
+}
+
+@media (max-width: 480px) {
+  .tx-status-panel__timeline .sc-timeline {
+    grid-template-columns: minmax(0, 1fr);
+    gap: 0.5rem;
+  }
+
+  .tx-status-panel__timeline .sc-timeline__item {
+    grid-template-columns: 0.625rem minmax(0, 1fr);
+    grid-template-rows: auto auto;
+    column-gap: 0.625rem;
+    row-gap: 0.25rem;
+    border-top: none;
+    border-left: 2px solid var(--sc-border-glass, rgba(255, 255, 255, 0.1));
+    padding: 0.375rem 0 0.375rem 0.625rem;
+  }
+
+  .tx-status-panel__timeline .sc-timeline__item--completed {
+    border-left-color: var(--sc-success, #22c55e);
+  }
+
+  .tx-status-panel__timeline .sc-timeline__item--active {
+    border-left-color: var(--sc-info, #3b82f6);
+  }
+
+  .tx-status-panel__timeline .sc-timeline__item--error {
+    border-left-color: var(--sc-error, #ef4444);
+  }
+
+  .tx-status-panel__timeline .sc-timeline__dot {
+    margin-top: 0.3rem;
+  }
+
+  .tx-status-panel__timeline .sc-timeline__timestamp,
+  .tx-status-panel__timeline .sc-timeline__metadata {
+    grid-column: 2;
+  }
 }
 
 /* Metadata */
@@ -120,13 +174,24 @@
 
 .tx-status-panel__meta-row {
   display: flex;
+  flex-wrap: wrap;
   justify-content: space-between;
+  align-items: baseline;
+  gap: 0.5rem 1rem;
+  min-width: 0;
+}
+
+.tx-status-panel__hash-actions {
+  flex: 1 1 12rem;
+  min-width: 0;
 }
 
 .tx-status-panel__hash-row {
   display: flex;
+  flex-wrap: wrap;
   align-items: center;
   gap: 0.5rem;
+  min-width: 0;
 }
 
 .tx-status-panel__meta-label {
@@ -134,7 +199,11 @@
 }
 
 .tx-status-panel__hash {
+  flex: 1 1 9rem;
+  min-width: 0;
+  overflow-wrap: anywhere;
   font-family: monospace;
+  user-select: all;
   color: var(--primary-color, #3498db);
 }
 
@@ -142,10 +211,16 @@
   background: transparent;
   border: 1px solid rgba(255, 255, 255, 0.2);
   border-radius: 4px;
-  padding: 0.25rem 0.5rem;
-  color: var(--text-muted, rgba(255, 255, 255, 0.6));
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  flex-shrink: 0;
+  min-width: 44px;
+  min-height: 44px;
+  padding: 0.5rem 0.75rem;
+  color: var(--text-muted, rgba(255, 255, 255, 0.85));
   cursor: pointer;
-  font-size: 0.75rem;
+  font-size: 0.875rem;
   transition: all 0.2s ease;
 }
 
@@ -159,9 +234,32 @@
   outline-offset: 2px;
 }
 
-.tx-status-panel__copy-btn--copied {
-  border-color: var(--success-color, #2ecc71);
+.tx-status-panel__copy-status {
+  display: block;
+  min-height: 1.5em;
+  margin-top: 0.25rem;
+  overflow-wrap: anywhere;
+  font-size: 0.8125rem;
+  line-height: 1.5;
+}
+
+.tx-status-panel__copy-status--success {
   color: var(--success-color, #2ecc71);
+}
+
+.tx-status-panel__copy-status--error {
+  color: #ff9999;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .tx-status-panel,
+  .tx-status-panel__copy-btn {
+    transition: none;
+  }
+
+  .tx-status-panel .pulse-animation {
+    animation: none;
+  }
 }
 
 .tx-status-panel__explorer-link {
