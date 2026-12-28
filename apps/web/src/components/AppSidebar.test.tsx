@@ -1,9 +1,9 @@
-import { fireEvent, render, screen } from "@testing-library/react";
+import { fireEvent, render, screen, waitFor, within } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import { describe, expect, it, vi } from "vitest";
 import { AppSidebar } from "./AppSidebar";
 import { I18nProvider } from "../i18n/provider";
-import { SidebarProvider } from "./ui/sidebar";
+import { SidebarProvider, SidebarTrigger } from "./ui/sidebar";
 
 /**
  * AppSidebar now renders on shadcn/ui's Sidebar primitive, which requires a
@@ -16,6 +16,7 @@ function renderSidebar(props: Parameters<typeof AppSidebar>[0]) {
   return render(
     <I18nProvider>
       <SidebarProvider>
+        <SidebarTrigger />
         <AppSidebar {...props} />
       </SidebarProvider>
     </I18nProvider>,
@@ -81,5 +82,50 @@ describe("AppSidebar", () => {
 
     fireEvent.click(screen.getByTestId("app-sidebar-brand"));
     expect(onNavigate).toHaveBeenCalledWith("lobby");
+  });
+
+  it("exposes clear Testnet scope and names in the expanded and collapsed sidebar", async () => {
+    const user = userEvent.setup();
+    renderSidebar({ currentRoute: "settings", onNavigate: vi.fn() });
+    expect(screen.getByText("Stellar Testnet only")).toBeInTheDocument();
+    const trigger = screen.getByRole("button", { name: "Toggle Sidebar" });
+    const navigation = screen.getByRole("navigation", { name: "Primary dashboard" });
+    expect(trigger).toHaveAttribute("aria-controls", navigation.id);
+    expect(trigger).toHaveAttribute("aria-expanded", "true");
+    const settings = screen.getByTestId("app-sidebar-link-settings");
+    expect(settings).toHaveAccessibleName("Settings");
+    await user.click(trigger);
+    expect(trigger).toHaveAttribute("aria-expanded", "false");
+    expect(settings).toHaveAccessibleName("Settings");
+    expect(settings).toHaveAttribute("aria-current", "page");
+  });
+
+  it("opens a named mobile sheet with an explicit close button and restores trigger focus", async () => {
+    // jsdom has no layout observer; Radix tooltip positioning uses it.
+    vi.stubGlobal("ResizeObserver", class { observe() {} unobserve() {} disconnect() {} });
+    const previous = Object.getOwnPropertyDescriptor(window, "innerWidth")!;
+    Object.defineProperty(window, "innerWidth", { configurable: true, value: 390 });
+    const onNavigate = vi.fn();
+    const user = userEvent.setup();
+    try {
+      renderSidebar({ currentRoute: "settings", onNavigate });
+      const trigger = screen.getByRole("button", { name: "Toggle Sidebar" });
+      expect(trigger).toHaveAttribute("aria-expanded", "false");
+      await user.click(trigger);
+      const dialog = await screen.findByRole("dialog", { name: "Dashboard navigation" });
+      expect(within(dialog).getByRole("navigation", { name: "Primary dashboard" })).toBeInTheDocument();
+      expect(trigger).toHaveAttribute("aria-expanded", "true");
+      await user.click(within(dialog).getByRole("button", { name: "Close navigation" }));
+      await waitFor(() => expect(screen.queryByRole("dialog")).not.toBeInTheDocument());
+      await waitFor(() => expect(trigger).toHaveFocus());
+
+      await user.click(trigger);
+      await user.click(await screen.findByTestId("app-sidebar-link-settings"));
+      expect(onNavigate).toHaveBeenCalledWith("settings");
+      await waitFor(() => expect(screen.queryByRole("dialog")).not.toBeInTheDocument());
+    } finally {
+      Object.defineProperty(window, "innerWidth", previous);
+      vi.unstubAllGlobals();
+    }
   });
 });

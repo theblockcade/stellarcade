@@ -31,6 +31,7 @@ import {
   SidebarMenu,
   SidebarMenuButton,
   SidebarMenuItem,
+  useSidebar,
 } from "./ui/sidebar";
 import {
   DropdownMenu,
@@ -131,6 +132,11 @@ const SECTION_CONFIGS: SidebarSectionConfig[] = [
 export const AppSidebar: React.FC<AppSidebarProps> = ({ currentRoute, onNavigate }) => {
   const { t } = useI18n();
   const wallet = useWalletStatus();
+  const { isMobile, setOpenMobile } = useSidebar();
+  const navigate = (route: AppRoute) => {
+    if (isMobile) setOpenMobile(false);
+    onNavigate(route);
+  };
 
   const [profile, setProfile] = React.useState(() => profileStore.selectProfile());
   React.useEffect(() => {
@@ -163,30 +169,31 @@ export const AppSidebar: React.FC<AppSidebarProps> = ({ currentRoute, onNavigate
       aria-label="Primary dashboard"
       data-testid="app-sidebar"
     >
-      <SidebarHeader>
+      <SidebarHeader className="p-[8px]">
         <SidebarMenu>
           <SidebarMenuItem>
             <SidebarMenuButton
               size="lg"
-              onClick={() => onNavigate("lobby")}
+              onClick={() => navigate("lobby")}
               data-testid="app-sidebar-brand"
-              className="data-[slot=sidebar-menu-button]:p-1.5!"
+              aria-label="StellarCade dashboard home"
+              className="flex-wrap gap-[8px] p-[8px] group-data-[collapsible=icon]:justify-center"
             >
-              <div className="flex aspect-square size-9 shrink-0 items-center justify-center rounded-lg border border-primary/20 bg-primary/10 shadow-sm">
+              <div className="flex aspect-square size-[36px] shrink-0 items-center justify-center rounded-lg border border-primary/20 bg-primary/10 shadow-sm">
                 <Image
                   src="/favicon-logo.webp"
-                  alt="StellarCade Logo"
+                  alt=""
                   width={36}
                   height={36}
-                  className="rounded-lg object-contain"
+                  className="h-auto w-[36px] rounded-lg object-contain"
                 />
               </div>
-              <div className="grid flex-1 text-left leading-tight">
-                <span className="truncate text-sm font-bold tracking-tight text-foreground">
+              <div className="grid min-w-0 flex-1 basis-[160px] text-left leading-tight [overflow-wrap:anywhere] group-data-[collapsible=icon]:sr-only">
+                <span className="text-sm font-bold tracking-tight text-foreground">
                   StellarCade
                 </span>
-                <span className="truncate text-[11px] text-muted-foreground">
-                  {t("common.tagline", "Provably-fair arcade")}
+                <span className="text-xs text-muted-foreground">
+                  Stellar Testnet only
                 </span>
               </div>
             </SidebarMenuButton>
@@ -196,8 +203,8 @@ export const AppSidebar: React.FC<AppSidebarProps> = ({ currentRoute, onNavigate
 
       <SidebarContent>
         {SECTION_CONFIGS.map((section) => (
-          <SidebarGroup key={section.id}>
-            <SidebarGroupLabel className="text-[10px] font-semibold tracking-[0.14em] text-muted-foreground/70 uppercase">
+          <SidebarGroup key={section.id} className="p-[8px] group-data-[collapsible=icon]:px-[4px]">
+            <SidebarGroupLabel className="text-xs font-semibold tracking-wide text-muted-foreground uppercase [overflow-wrap:anywhere]">
               {t(section.titleKey, section.defaultTitle)}
             </SidebarGroupLabel>
             <SidebarGroupContent>
@@ -210,18 +217,19 @@ export const AppSidebar: React.FC<AppSidebarProps> = ({ currentRoute, onNavigate
                       <SidebarMenuButton
                         isActive={isActive}
                         tooltip={label}
-                        onClick={() => onNavigate(item.route)}
+                        onClick={() => navigate(item.route)}
                         aria-current={isActive ? "page" : undefined}
+                        aria-label={label}
                         data-testid={`app-sidebar-link-${item.route}`}
-                        className="data-[active=true]:bg-primary/12 data-[active=true]:font-semibold data-[active=true]:text-primary data-[active=true]:[&_svg]:text-primary"
+                        className="gap-[8px] p-[8px] leading-snug [&>svg]:size-[20px] group-data-[collapsible=icon]:justify-center data-[active=true]:bg-primary/12 data-[active=true]:font-semibold data-[active=true]:text-primary data-[active=true]:[&_svg]:text-primary"
                       >
                         {item.icon}
-                        <span>{label}</span>
+                        <span data-sidebar-label className="min-w-0 flex-1 whitespace-normal [overflow-wrap:anywhere] group-data-[collapsible=icon]:sr-only">{label}</span>
                         {/* Active-state marker: colour alone shouldn't be the
                             only cue for which route you're on. */}
                         {isActive ? (
                           <span
-                            className="ml-auto h-4 w-0.5 rounded-full bg-primary group-data-[collapsible=icon]:hidden"
+                            className="ml-auto h-4 w-0.5 shrink-0 rounded-full bg-primary group-data-[collapsible=icon]:hidden"
                             aria-hidden
                           />
                         ) : null}
@@ -235,7 +243,7 @@ export const AppSidebar: React.FC<AppSidebarProps> = ({ currentRoute, onNavigate
         ))}
       </SidebarContent>
 
-      <SidebarFooter>
+      <SidebarFooter className="p-[8px]">
         <SidebarMenu>
           <SidebarMenuItem>
             <DropdownMenu>
@@ -243,16 +251,17 @@ export const AppSidebar: React.FC<AppSidebarProps> = ({ currentRoute, onNavigate
                 <SidebarMenuButton
                   size="lg"
                   data-testid="sidebar-profile-card"
-                  className="border border-border/60 bg-background/40"
+                  aria-label={`${profileDisplayName}, ${isConnected ? t("common.connected", "Connected") : t("common.view_profile", "View Profile")}`}
+                  className="flex-wrap gap-[8px] border border-border/60 bg-background/40 p-[8px] group-data-[collapsible=icon]:justify-center"
                 >
-                  <Avatar className="size-8 rounded-lg">
+                  <Avatar className="size-[36px] shrink-0 rounded-lg">
                     <AvatarFallback className="rounded-lg bg-linear-to-br from-teal-400 to-blue-500 font-bold text-black">
                       {initials}
                     </AvatarFallback>
                   </Avatar>
-                  <div className="grid flex-1 text-left leading-tight">
-                    <span className="truncate text-sm font-semibold">{profileDisplayName}</span>
-                    <span className="flex items-center gap-1.5 truncate text-xs text-muted-foreground">
+                  <div className="grid min-w-0 flex-1 basis-[160px] text-left leading-tight [overflow-wrap:anywhere] group-data-[collapsible=icon]:sr-only">
+                    <span className="text-sm font-semibold [overflow-wrap:anywhere]">{profileDisplayName}</span>
+                    <span className="flex flex-wrap items-center gap-1.5 text-xs text-muted-foreground [overflow-wrap:anywhere]">
                       {isConnected && (
                         <span className="size-1.5 shrink-0 rounded-full bg-emerald-400" />
                       )}
@@ -261,19 +270,19 @@ export const AppSidebar: React.FC<AppSidebarProps> = ({ currentRoute, onNavigate
                         : t("common.view_profile", "View Profile")}
                     </span>
                   </div>
-                  <ChevronsUpDown className="ml-auto size-4 text-muted-foreground" />
+                  <ChevronsUpDown className="ml-auto size-4 shrink-0 text-muted-foreground group-data-[collapsible=icon]:hidden" />
                 </SidebarMenuButton>
               </DropdownMenuTrigger>
-              <DropdownMenuContent side="top" align="start" className="w-56">
+              <DropdownMenuContent side="top" align="start" className="w-[min(18rem,calc(100vw-24px))]">
                 <DropdownMenuLabel>{t("common.my_account", "My Account")}</DropdownMenuLabel>
                 <DropdownMenuSeparator />
-                <DropdownMenuItem onClick={() => onNavigate("profile")}>
+                <DropdownMenuItem onClick={() => navigate("profile")}>
                   <User /> {t("nav.profile", "Profile")}
                 </DropdownMenuItem>
-                <DropdownMenuItem onClick={() => onNavigate("portfolio")}>
+                <DropdownMenuItem onClick={() => navigate("portfolio")}>
                   <Wallet /> {t("nav.portfolio", "Portfolio")}
                 </DropdownMenuItem>
-                <DropdownMenuItem onClick={() => onNavigate("settings")}>
+                <DropdownMenuItem onClick={() => navigate("settings")}>
                   <Settings /> {t("nav.settings", "Settings")}
                 </DropdownMenuItem>
               </DropdownMenuContent>
