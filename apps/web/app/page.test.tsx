@@ -1,13 +1,14 @@
-import { cleanup, render, screen } from "@testing-library/react";
-import { afterEach, describe, expect, it } from "vitest";
+import { cleanup, fireEvent, render, screen } from "@testing-library/react";
+import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import LandingPage from "./page";
 
-afterEach(cleanup);
+beforeEach(() => { vi.spyOn(HTMLCanvasElement.prototype, "getContext").mockReturnValue(null); });
+afterEach(() => { cleanup(); vi.restoreAllMocks(); });
 
 describe("LandingPage", () => {
   it("discloses Testnet scope and absence of an external audit", () => {
     render(<LandingPage />);
-    expect(screen.getByRole("heading", { level: 1 })).toHaveTextContent("StellarCade");
+    expect(screen.getByRole("heading", { level: 1, name: /StellarCade/ })).toBeInTheDocument();
     const status = screen.getByRole("complementary", { name: "Development status" });
     expect(status).toHaveTextContent("Testnet only");
     expect(status).toHaveTextContent("No real-value funds");
@@ -42,8 +43,31 @@ describe("LandingPage", () => {
     expect(screen.getByRole("link", { name: "Terms" })).toHaveAttribute("href", "/terms");
     expect(screen.getByRole("link", { name: "Privacy" })).toHaveAttribute("href", "/privacy");
     for (const name of ["Fairness", "Platforms", "FAQ"]) {
-      const link = screen.getByRole("link", { name });
+      const link = screen.getByRole("navigation").querySelector(`a[href="/#${name.toLowerCase()}"]`)!;
       expect(document.getElementById(link.getAttribute("href")!.split("#")[1])).toBeInTheDocument();
     }
+  });
+  it("restores the original cinematic stage and product architecture sections without live claims", () => {
+    render(<LandingPage />);
+    expect(screen.getByText("Illustrative proof")).toBeInTheDocument();
+    expect(screen.getByText("Network scope")).toBeInTheDocument();
+    expect(screen.getByText("Development review")).toBeInTheDocument();
+    expect(screen.getByText("Act I: The Trust Question")).toBeInTheDocument();
+    for (const id of ["games", "sandbox", "fairness", "economics", "platforms", "bot", "features", "faq"]) {
+      expect(document.getElementById(id)).toBeInTheDocument();
+    }
+    expect(screen.getByText("Explore the project.")).toBeInTheDocument();
+    expect(screen.queryByRole("link", { name: /Play Coinflip|Enter the arcade|Browse games/i })).not.toBeInTheDocument();
+  });
+  it("lets keyboard users pause and resume decorative animation", () => {
+    render(<LandingPage />);
+    const pause = screen.getByRole("button", { name: "Pause animations" });
+    expect(pause).toHaveAttribute("aria-pressed", "false");
+    fireEvent.click(pause);
+    expect(screen.getByRole("button", { name: "Resume animations" })).toHaveAttribute("aria-pressed", "true");
+    expect(document.querySelector("canvas")).not.toBeInTheDocument();
+    fireEvent.click(pause);
+    expect(screen.getByRole("button", { name: "Pause animations" })).toHaveAttribute("aria-pressed", "false");
+    expect(document.querySelector("canvas")).toBeInTheDocument();
   });
 });
