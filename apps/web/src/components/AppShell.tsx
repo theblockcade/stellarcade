@@ -239,7 +239,7 @@ const AppShellContent: React.FC<{ children: React.ReactNode }> = ({ children }) 
   ];
 
   return (
-    <SidebarProvider>
+    <SidebarProvider style={{ "--sidebar-width": "min(16rem, 34vw)" } as React.CSSProperties}>
       <CommandPalette commands={commands} />
       <NotificationCenter />
 
@@ -329,7 +329,7 @@ const AppShellContent: React.FC<{ children: React.ReactNode }> = ({ children }) 
         </main>
 
         <footer className="border-t border-border px-4 py-4 text-xs text-muted-foreground sm:px-6 lg:px-8" role="contentinfo">
-          <div className="mx-auto flex max-w-350 flex-col items-center justify-between gap-3 sm:flex-row">
+          <div className="mx-auto flex max-w-350 flex-col flex-wrap items-center justify-between gap-3 sm:flex-row">
             <p>{t("footer.copyright", "© 2026 StellarCade. All rights reserved.")}</p>
 
             <div className="flex flex-wrap items-center gap-4 font-semibold">

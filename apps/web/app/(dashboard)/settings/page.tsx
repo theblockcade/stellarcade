@@ -78,7 +78,7 @@ export default function SettingsPage() {
 
   return (
     <div className="mx-auto flex w-full max-w-4xl min-w-0 flex-col gap-6 [overflow-wrap:anywhere]">
-      <header className="min-w-0 rounded-2xl border border-border bg-card/60 p-[16px] sm:p-6">
+      <header className="min-w-0 rounded-2xl border border-border bg-card/60 p-[16px] sm:p-[24px]">
         <p className="text-sm font-semibold text-primary">Stellar Testnet only</p>
         <h1 className="mt-2 text-2xl font-bold tracking-tight text-foreground sm:text-3xl">Browser preferences</h1>
         <p className="mt-2 text-sm leading-relaxed text-muted-foreground">
@@ -86,7 +86,7 @@ export default function SettingsPage() {
         </p>
       </header>
 
-      <section aria-labelledby="display-heading" className="min-w-0 rounded-2xl border border-border bg-card/60 p-[16px] sm:p-6">
+      <section aria-labelledby="display-heading" className="min-w-0 rounded-2xl border border-border bg-card/60 p-[16px] sm:p-[24px]">
         <div className="flex flex-wrap items-start gap-2 text-primary">
           <Sliders size={20} className="shrink-0" aria-hidden="true" />
           <h2 id="display-heading" className="min-w-0 text-lg font-bold text-foreground">Dashboard display</h2>
@@ -94,7 +94,7 @@ export default function SettingsPage() {
         <p className="mt-2 text-sm leading-relaxed text-muted-foreground">Choose the row spacing for dashboard tables. The preference is stored in this browser.</p>
         <fieldset className="mt-4 min-w-0 border-0 p-0" aria-describedby="density-result">
           <legend className="mb-2 text-sm font-semibold">Data table row density</legend>
-          <div className="grid gap-3 sm:grid-cols-2">
+          <div className="grid grid-cols-[repeat(auto-fit,minmax(min(100%,15rem),1fr))] gap-3">
             {DENSITY_OPTIONS.map((option) => (
               <label
                 key={option.id}
@@ -116,7 +116,7 @@ export default function SettingsPage() {
         <Result id="density-result" feedback={densityFeedback} />
       </section>
 
-      <section aria-labelledby="context-heading" className="min-w-0 rounded-2xl border border-border bg-card/60 p-[16px] sm:p-6">
+      <section aria-labelledby="context-heading" className="min-w-0 rounded-2xl border border-border bg-card/60 p-[16px] sm:p-[24px]">
         <div className="flex flex-wrap items-start gap-2 text-primary">
           <Trash2 size={20} className="shrink-0" aria-hidden="true" />
           <h2 id="context-heading" className="min-w-0 text-lg font-bold text-foreground">This tab</h2>
@@ -136,7 +136,7 @@ export default function SettingsPage() {
         <Result id="context-result" feedback={sessionFeedback} />
       </section>
 
-      <section aria-labelledby="availability-heading" className="min-w-0 rounded-2xl border border-border bg-card/60 p-[16px] sm:p-6">
+      <section aria-labelledby="availability-heading" className="min-w-0 rounded-2xl border border-border bg-card/60 p-[16px] sm:p-[24px]">
         <h2 id="availability-heading" className="text-lg font-bold text-foreground">Other preferences</h2>
         <dl className="mt-2 divide-y divide-border">
           <div className="py-4">
