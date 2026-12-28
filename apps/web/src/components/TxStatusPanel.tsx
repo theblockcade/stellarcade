@@ -3,7 +3,6 @@ import { TxPhase, TxStatusMeta, TxStatusError } from "../types/tx-status";
 import { EnvironmentBadge } from "./EnvironmentBadge";
 import { StatusPill } from "./StatusPill";
 import {
-  formatAddress,
   formatDate,
   formatTxTimestamp,
   truncateHash,
@@ -271,7 +270,7 @@ export const TxStatusPanel: React.FC<TxStatusPanelProps> = ({
 
   const resolveStepStatus = (stepIndex: number): TimelineItemStatus => {
     if (isFailed && stepIndex === currentStepIndex) return "error";
-    if (stepIndex < currentStepIndex && !isFailed) return "completed";
+    if (phase === TxPhase.CONFIRMED || (stepIndex < currentStepIndex && !isFailed)) return "completed";
     if (
       (phase === TxPhase.SUBMITTED && stepIndex === 1) ||
       (phase === TxPhase.PENDING && stepIndex === 2)
@@ -383,31 +382,37 @@ export const TxStatusPanel: React.FC<TxStatusPanelProps> = ({
             <span className="tx-status-panel__meta-label">
               Transaction Hash
             </span>
-            <div className="tx-status-panel__hash-row">
-              <span className="tx-status-panel__hash" title={meta.hash}>
-                {formatAddress(meta.hash, { startChars: 8, endChars: 8 })}
-              </span>
+            <div className="tx-status-panel__hash-actions">
+              <div className="tx-status-panel__hash-row">
+                <span className="tx-status-panel__hash" title={meta.hash}>
+                  {meta.hash}
+                </span>
+                {showCopyButton && (
+                  <button
+                    type="button"
+                    className="tx-status-panel__copy-btn"
+                    onClick={handleCopy}
+                    aria-label="Copy transaction hash"
+                    data-testid={`${testId}-copy-btn`}
+                  >
+                    Copy
+                  </button>
+                )}
+              </div>
               {showCopyButton && (
-                <button
-                  type="button"
-                  className={`tx-status-panel__copy-btn${copyState === "success" ? " tx-status-panel__copy-btn--copied" : ""}${copyState === "error" ? " tx-status-panel__copy-btn--error" : ""}`}
-                  onClick={handleCopy}
-                  aria-label={
-                    copyState === "success"
-                      ? "Copied!"
-                      : copyState === "error"
-                        ? "Copy failed"
-                        : "Copy transaction hash"
-                  }
+                <span
+                  className={`tx-status-panel__copy-status tx-status-panel__copy-status--${copyState}`}
+                  role="status"
                   aria-live="polite"
-                  data-testid={`${testId}-copy-btn`}
+                  aria-atomic="true"
+                  data-testid={`${testId}-copy-status`}
                 >
                   {copyState === "success"
-                    ? "✓"
+                    ? "Transaction hash copied."
                     : copyState === "error"
-                      ? "✗"
-                      : "📋"}
-                </button>
+                      ? "Copy failed. Select the hash to copy manually."
+                      : ""}
+                </span>
               )}
             </div>
           </div>
