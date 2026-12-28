@@ -25,6 +25,8 @@ export function useCopyFeedback(
   const { feedbackDurationMs = 2000, onSuccess, onError } = options;
   const [state, setState] = useState<CopyFeedbackState>("idle");
   const timerRef = useRef<ReturnType<typeof setTimeout> | null>(null);
+  const operationRef = useRef(0);
+  const mountedRef = useRef(true);
 
   const clearTimer = useCallback(() => {
     if (timerRef.current !== null) {
@@ -34,14 +36,22 @@ export function useCopyFeedback(
   }, []);
 
   const reset = useCallback(() => {
+    operationRef.current += 1;
     clearTimer();
-    setState("idle");
+    if (mountedRef.current) setState("idle");
   }, [clearTimer]);
 
   const copy = useCallback(
     async (text: string) => {
+      if (!mountedRef.current) return;
+      const operation = ++operationRef.current;
+      const isCurrent = () =>
+        mountedRef.current && operationRef.current === operation;
       clearTimer();
+      setState("idle");
+
       const result = await copyToClipboard(text);
+      if (!isCurrent()) return;
 
       if (result.success) {
         setState("success");
@@ -51,7 +61,10 @@ export function useCopyFeedback(
         onError?.(result.error ?? new Error("Copy failed"));
       }
 
+      // A callback may synchronously reset feedback or start another copy.
+      if (!isCurrent()) return;
       timerRef.current = setTimeout(() => {
+        if (!isCurrent()) return;
         setState("idle");
         timerRef.current = null;
       }, feedbackDurationMs);
@@ -60,7 +73,12 @@ export function useCopyFeedback(
   );
 
   useEffect(() => {
-    return () => clearTimer();
+    mountedRef.current = true;
+    return () => {
+      mountedRef.current = false;
+      operationRef.current += 1;
+      clearTimer();
+    };
   }, [clearTimer]);
 
   return { state, copy, reset };
@@ -80,8 +98,11 @@ export async function copyToClipboard(text: string): Promise<ClipboardResult> {
     }
   }
 
+  let textArea: HTMLTextAreaElement | null = null;
+  let previousFocus: Element | null = null;
   try {
-    const textArea = document.createElement("textarea");
+    previousFocus = document.activeElement;
+    textArea = document.createElement("textarea");
     textArea.value = text;
     textArea.style.top = "0";
     textArea.style.left = "0";
@@ -93,7 +114,6 @@ export async function copyToClipboard(text: string): Promise<ClipboardResult> {
     textArea.select();
 
     const result = document.execCommand("copy");
-    document.body.removeChild(textArea);
 
     if (result) {
       return { success: true };
@@ -104,5 +124,15 @@ export async function copyToClipboard(text: string): Promise<ClipboardResult> {
       success: false,
       error: err instanceof Error ? err : new Error(String(err)),
     };
+  } finally {
+    textArea?.remove();
+    if (previousFocus && previousFocus instanceof HTMLElement && previousFocus.isConnected) {
+      // Restore keyboard focus without scrolling the user's view.
+      try {
+        previousFocus.focus({ preventScroll: true });
+      } catch {
+        // Focus restoration is best effort and must not hide the copy outcome.
+      }
+    }
   }
 }
