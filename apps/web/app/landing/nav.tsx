@@ -19,7 +19,7 @@ const NAV_LINK =
   "rounded-full px-3.5 py-2 text-[13px] font-semibold text-muted-foreground transition-colors hover:bg-card hover:text-foreground max-[720px]:px-3.5 max-[720px]:py-3";
 
 /**
- * Floating, scroll-spy landing nav. Same interaction shape as most modern
+ * In-flow, scroll-spy landing nav. Same interaction shape as most modern
  * marketing sites (fixed pill bar, active-section highlighting, hash-free
  * smooth scroll): observe each tracked section, highlight its nav link while
  * it's in the viewport's upper-middle band, and strip any landed-on hash from
@@ -27,7 +27,7 @@ const NAV_LINK =
  *
  * Styling moved from nav.module.css to Tailwind utilities. The one thing to
  * preserve carefully: below 720px the link row collapses out of the pill and
- * re-opens as an absolutely-positioned sheet under it, which is why the
+ * re-opens as a wrapped row beneath the other controls, which is why the
  * open/closed states carry two different layouts rather than a simple toggle.
  */
 export function LandingNav() {
@@ -76,11 +76,11 @@ export function LandingNav() {
   };
 
   return (
-    <div className="pointer-events-none fixed inset-x-0 top-0 z-60 flex justify-center px-6 pt-4">
-      <nav className="pointer-events-auto flex w-full max-w-[900px] items-center gap-2.5 rounded-full border border-[color:var(--glass-border)] bg-[rgba(5,5,5,0.72)] py-2 pr-2.5 pl-5 backdrop-blur-[14px]">
+    <div className="relative z-60 flex justify-center px-[16px] pt-4">
+      <nav className="flex w-full max-w-[900px] min-w-0 flex-wrap items-center gap-2 rounded-2xl border border-[color:var(--glass-border)] bg-[rgba(5,5,5,0.72)] p-2.5 backdrop-blur-[14px]">
         <Link
           href="/"
-          className="group mr-auto inline-flex items-center leading-none"
+          className="group mr-auto inline-flex min-w-0 items-center leading-none"
           onClick={close}
         >
           {/* The logo asset is a 1536x1024 canvas: the "S" sits at x 237-1181 /
@@ -108,7 +108,7 @@ export function LandingNav() {
           className={cn(
             "flex gap-0.5",
             open
-              ? "max-[720px]:absolute max-[720px]:top-[62px] max-[720px]:right-4 max-[720px]:left-4 max-[720px]:flex-col max-[720px]:rounded-2xl max-[720px]:border max-[720px]:border-[color:var(--glass-border)] max-[720px]:bg-[rgba(5,5,5,0.95)] max-[720px]:p-2.5 max-[720px]:backdrop-blur-[14px]"
+              ? "max-[720px]:order-last max-[720px]:w-full max-[720px]:flex-col max-[720px]:border-t max-[720px]:border-border max-[720px]:pt-2"
               : "max-[720px]:hidden",
           )}
         >
@@ -132,13 +132,13 @@ export function LandingNav() {
           </a>
         </div>
 
-        <Button asChild variant="brand" size="sm" className="shrink-0">
+        <Button asChild variant="brand" size="sm" className="h-auto min-h-11 max-w-full whitespace-normal text-center">
           <Link href="/app">Launch app</Link>
         </Button>
 
         <button
           type="button"
-          className="hidden size-9 shrink-0 place-items-center rounded-full border border-[color:var(--glass-border)] bg-transparent text-foreground max-[720px]:grid"
+          className="hidden min-h-11 min-w-11 shrink-0 place-items-center rounded-full border border-[color:var(--glass-border)] bg-transparent text-foreground max-[720px]:grid"
           onClick={() => setOpen(!open)}
           aria-label="Menu"
           aria-expanded={open}

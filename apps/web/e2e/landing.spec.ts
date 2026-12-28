@@ -21,4 +21,33 @@ test.describe("Landing & Navigation", () => {
     await page.goto("/cleanup");
     await expect(page.locator("h1").first()).toContainText(/Cleanup & Reserve Recovery/i);
   });
+
+  test("keeps the development disclosures readable at mobile and desktop widths", async ({ page }) => {
+    for (const width of [320, 390, 768, 1440]) {
+      await page.setViewportSize({ width, height: 900 });
+      await page.goto("/");
+      const disclosure = page.getByRole("complementary", { name: "Development status" });
+      await expect(disclosure).toBeVisible();
+      await expect(disclosure).toContainText("Testnet only");
+      await expect(disclosure).toContainText("No published external audit");
+      await expect(disclosure).toContainText("Not live-verified here");
+      await expect(disclosure.getByRole("link", { name: "Backend incident #1890" })).toBeVisible();
+      expect(await disclosure.evaluate((element) => element.scrollWidth <= element.clientWidth + 1)).toBe(true);
+      expect(await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth + 1)).toBe(true);
+      await page.addStyleTag({ content: "html { font-size: 200% !important; }" });
+      await expect(disclosure).toContainText("No real-value funds");
+      const menu = page.getByRole("button", { name: "Menu" });
+      if (await menu.isVisible()) {
+        await menu.click();
+        await expect(page.getByRole("link", { name: "Fairness", exact: true })).toBeVisible();
+        expect(await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth + 1)).toBe(true);
+        await menu.click();
+      }
+      const question = page.locator("details").first();
+      await question.locator("summary").click();
+      await expect(question.locator("p")).toBeVisible();
+      expect(await disclosure.evaluate((element) => element.scrollWidth <= element.clientWidth + 1)).toBe(true);
+      expect(await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth + 1)).toBe(true);
+    }
+  });
 });
