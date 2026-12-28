@@ -203,7 +203,7 @@ export const AppSidebar: React.FC<AppSidebarProps> = ({ currentRoute, onNavigate
 
       <SidebarContent>
         {SECTION_CONFIGS.map((section) => (
-          <SidebarGroup key={section.id} className="p-[8px]">
+          <SidebarGroup key={section.id} className="p-[8px] group-data-[collapsible=icon]:px-[4px]">
             <SidebarGroupLabel className="text-xs font-semibold tracking-wide text-muted-foreground uppercase [overflow-wrap:anywhere]">
               {t(section.titleKey, section.defaultTitle)}
             </SidebarGroupLabel>
@@ -251,7 +251,7 @@ export const AppSidebar: React.FC<AppSidebarProps> = ({ currentRoute, onNavigate
                 <SidebarMenuButton
                   size="lg"
                   data-testid="sidebar-profile-card"
-                  aria-label={`${profileDisplayName}, account menu`}
+                  aria-label={`${profileDisplayName}, ${isConnected ? t("common.connected", "Connected") : t("common.view_profile", "View Profile")}`}
                   className="flex-wrap gap-[8px] border border-border/60 bg-background/40 p-[8px] group-data-[collapsible=icon]:justify-center"
                 >
                   <Avatar className="size-[36px] shrink-0 rounded-lg">

@@ -100,3 +100,35 @@ test("dashboard desktop navigation labels wrap and collapsed icons remain named"
     }
   }
 });
+
+
+test("short collapsed desktop rail scrolls with full button hit areas", async ({ page }) => {
+  await page.emulateMedia({ reducedMotion: "reduce" });
+  await page.setViewportSize({ width: 1440, height: 680 });
+  await page.goto("/settings");
+  await expect(page.getByRole("heading", { name: "Browser preferences" })).toBeVisible();
+  const trigger = page.locator("[data-sidebar=trigger]");
+  await trigger.click();
+  await expect(trigger).toHaveAttribute("aria-expanded", "false");
+  for (const zoom of [100, 200]) {
+    if (zoom === 200) await page.addStyleTag({ content: "html { font-size: 200% !important; }" });
+    const content = page.locator("[data-sidebar=content]");
+    await expect.poll(() => content.evaluate((element) => {
+      const rect = element.getBoundingClientRect();
+      const right = rect.left + element.clientWidth;
+      const items = [...element.querySelectorAll("[data-testid^='app-sidebar-link-']")];
+      return items.every((item) => {
+        const button = item.getBoundingClientRect();
+        return button.width >= 44 && button.height >= 44 && button.left >= rect.left + 2 && button.right <= right - 2;
+      });
+    })).toBe(true);
+    await content.evaluate((element) => { element.scrollTop = 0; });
+    await content.hover();
+    await page.mouse.wheel(0, 1000);
+    await expect.poll(() => content.evaluate((element) => element.scrollTop)).toBeGreaterThan(0);
+    const settings = page.getByTestId("app-sidebar-link-settings");
+    await settings.focus();
+    await expect(settings).toBeFocused();
+    await expect(settings).toHaveAccessibleName("Settings");
+  }
+});
