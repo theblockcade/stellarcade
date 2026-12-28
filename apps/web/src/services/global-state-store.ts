@@ -265,31 +265,62 @@ export function getTableDensityPreference(
   scope: string,
   fallback: TableDensityPreference = "standard",
 ): TableDensityPreference {
-  if (!isStorageAvailable() || !scope) {
+  if (typeof window === "undefined" || !scope) {
     return fallback;
   }
 
   try {
-    const raw = localStorage.getItem(tableDensityStorageKey(scope));
-    return raw === "compact" ? "compact" : fallback;
+    const raw = window.localStorage.getItem(tableDensityStorageKey(scope));
+    return raw === "compact" || raw === "standard" ? raw : fallback;
   } catch {
     return fallback;
   }
 }
 
+/** Return true only when the requested preference can be read back. */
 export function persistTableDensityPreference(
   scope: string,
   density: TableDensityPreference,
-): void {
-  if (!isStorageAvailable() || !scope) {
-    return;
+): boolean {
+  if (typeof window === "undefined" || !scope) {
+    return false;
   }
 
   try {
-    localStorage.setItem(tableDensityStorageKey(scope), density);
+    const key = tableDensityStorageKey(scope);
+    const storage = window.localStorage;
+    storage.setItem(key, density);
+    return storage.getItem(key) === density;
   } catch {
-    // no-op
+    return false;
   }
+}
+
+/** The dashboard owns these two per-tab keys, not localStorage or drafts. */
+const DASHBOARD_CONTEXT_KEYS = [
+  "stc_dashboard_session_seen_v1",
+  "stc_dashboard_last_context_v1",
+] as const;
+
+export type DashboardContextReset = "cleared" | "empty" | "partial" | "unavailable";
+
+export function clearDashboardSessionContext(): DashboardContextReset {
+  if (typeof window === "undefined") return "unavailable";
+  let removed = 0;
+  let unconfirmed = 0;
+  for (const key of DASHBOARD_CONTEXT_KEYS) {
+    try {
+      const storage = window.sessionStorage;
+      if (storage.getItem(key) === null) continue;
+      storage.removeItem(key);
+      if (storage.getItem(key) === null) removed++;
+      else unconfirmed++;
+    } catch {
+      unconfirmed++;
+    }
+  }
+  if (unconfirmed) return removed ? "partial" : "unavailable";
+  return removed ? "cleared" : "empty";
 }
 
 export function getPersistedBannerDismissals(): Record<string, BannerDismissalEntry> {
