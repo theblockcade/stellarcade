@@ -65,18 +65,19 @@ function makeClientError(params: {
 /**
  * The bundled fallback catalog.
  *
- * It describes which games exist, not how many players are on them. No live
- * player-count feed backs these entries, so `players` is `null` (unknown)
- * rather than a fabricated number.
+ * These are catalog descriptors, not verified runtime availability. No
+ * live status or player-count feed backs them: both availability and player
+ * counts are unknown until sourced, and even a catalog response is not
+ * evidence of service readiness.
  */
 export const ONCHAIN_GAMES_CATALOG: Game[] = [
   {
     id: "coinflip-duel",
     name: "Coinflip Duel",
-    status: "active",
+    status: "unknown",
     wager: 5,
     description:
-      "Instant 50/50 provably fair on-chain duel. Double your stake on heads or tails.",
+      "Testnet catalog entry for the coin-flip contract.",
     contract: "coin-flip",
     players: null,
     category: "PVP / Duel",
@@ -84,10 +85,10 @@ export const ONCHAIN_GAMES_CATALOG: Game[] = [
   {
     id: "rng-dice",
     name: "Verifiable Dice Roll",
-    status: "active",
+    status: "unknown",
     wager: 10,
     description:
-      "Multi-sided dice arena backed by cryptographic seed commitments and Soroban RNG.",
+      "Testnet catalog entry for the random-generator contract.",
     contract: "random-generator",
     players: null,
     category: "Table / RNG",
@@ -95,10 +96,10 @@ export const ONCHAIN_GAMES_CATALOG: Game[] = [
   {
     id: "prizepool-gauntlet",
     name: "Prize Pool Gauntlet",
-    status: "active",
+    status: "unknown",
     wager: 25,
     description:
-      "High-roller reserve pool with accumulated yields and on-chain payout splits.",
+      "Testnet catalog entry for the prize-pool contract.",
     contract: "prize-pool",
     players: null,
     category: "Jackpot / Pool",

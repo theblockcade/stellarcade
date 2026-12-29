@@ -76,7 +76,7 @@ function Panel({
   return (
     <section
       className={cn(
-        "flex flex-col rounded-2xl border border-border bg-card/60 backdrop-blur-sm",
+        "flex min-w-0 flex-col rounded-2xl border border-border bg-card/60 backdrop-blur-sm",
         className,
       )}
     >
@@ -95,7 +95,7 @@ function Panel({
 }
 
 const QUICK_ACTIONS = [
-  { href: "/games", label: "Play a game", icon: Gamepad2 },
+  { href: "/games", label: "Browse catalog", icon: Gamepad2 },
   { href: "/tournaments", label: "Tournaments", icon: Trophy },
   { href: "/quests", label: "Quests", icon: Sparkles },
   { href: "/rewards", label: "Claim rewards", icon: Gift },
@@ -175,36 +175,54 @@ export function Dashboard() {
 
   const [games, setGames] = React.useState<Game[]>(ONCHAIN_GAMES_CATALOG);
   const [isSyncing, setIsSyncing] = React.useState(false);
-  const [lastSyncedAt, setLastSyncedAt] = React.useState<number | null>(null);
+  const [catalogSource, setCatalogSource] = React.useState<"bundled" | "received" | "unavailable">("bundled");
   const [mounted, setMounted] = React.useState(false);
 
   React.useEffect(() => setMounted(true), []);
 
+  // StrictMode can replay the mount effect. Only the latest refresh may
+  // replace data or clear the busy flag, including after a failed response.
+  const catalogRequest = React.useRef(0);
   const syncGames = React.useCallback(async () => {
+    const request = ++catalogRequest.current;
+    const isCurrent = () => request === catalogRequest.current;
     setIsSyncing(true);
     try {
       const client = new ApiClient({
         baseUrl: typeof window !== "undefined" ? window.location.origin : "",
       });
       const result = await client.getGames();
-      if (result.success && Array.isArray(result.data) && result.data.length > 0) {
+      if (!isCurrent()) return;
+      if (result.success && Array.isArray(result.data)) {
         setGames(result.data);
+        setCatalogSource("received");
+      } else {
+        setGames(ONCHAIN_GAMES_CATALOG);
+        setCatalogSource("unavailable");
       }
-      setLastSyncedAt(Date.now());
     } catch {
-      // The bundled catalog is already on screen; a failed refresh is not
-      // worth an error state here.
+      if (isCurrent()) {
+        setGames(ONCHAIN_GAMES_CATALOG);
+        setCatalogSource("unavailable");
+      }
     } finally {
-      setIsSyncing(false);
+      if (isCurrent()) setIsSyncing(false);
     }
   }, []);
 
   React.useEffect(() => {
     void syncGames();
+    return () => { catalogRequest.current += 1; };
   }, [syncGames]);
 
   const isConnected = mounted && wallet.capabilities.isConnected;
-  const activeGames = games.filter((g) => g.status === "active").length;
+  const catalogMessage = isSyncing
+    ? "Checking catalog… Availability unverified."
+    : catalogSource === "received"
+      ? "Catalog response received. Availability unverified."
+      : catalogSource === "unavailable"
+        ? "Catalog API unavailable. Showing bundled list. Availability unverified."
+        : "Showing bundled catalog. Availability unverified.";
   const playersSummary = summarizeGamePlayers(games);
   const hasRounds = rounds.length > 0;
 
@@ -232,8 +250,8 @@ export function Dashboard() {
               Arcade Lobby
             </h1>
             <p className="mt-1 max-w-xl text-sm text-muted-foreground">
-              Every round settles on-chain with a published seed commitment. Play, then verify the
-              proof yourself.
+              Testnet arcade catalog and proof tools. Catalog entries do not confirm that games
+              are currently available or that rounds can settle.
             </p>
           </div>
 
@@ -241,7 +259,7 @@ export function Dashboard() {
             <WalletChip />
             <Button asChild variant="brand" size="sm">
               <Link href="/games">
-                Enter the arena
+                Browse catalog
                 <ArrowRight />
               </Link>
             </Button>
@@ -279,9 +297,9 @@ export function Dashboard() {
           icon={<Wallet />}
         />
         <StatTile
-          label="Games live"
-          value={String(activeGames)}
-          caption={`${games.length} contract${games.length === 1 ? "" : "s"} in the catalog`}
+          label="Catalog entries"
+          value={String(games.length)}
+          caption="Availability unverified"
           icon={<Dices />}
         />
         <StatTile
@@ -308,16 +326,12 @@ export function Dashboard() {
       </div>
 
       {/* Main grid */}
-      <div className="grid gap-4 xl:grid-cols-3">
-        {/* Live arena — genuinely sourced, so it leads */}
+      <div className="grid grid-cols-1 gap-4 xl:grid-cols-3">
+        {/* Catalog: the list is not an operational readiness signal. */}
         <Panel
           className="xl:col-span-2"
-          title="Live arena"
-          description={
-            lastSyncedAt
-              ? `${games.length} contracts · synced ${new Date(lastSyncedAt).toLocaleTimeString()}`
-              : `${games.length} contracts`
-          }
+          title="Game catalog"
+          description={`${games.length} catalog ${games.length === 1 ? "entry" : "entries"}`}
           action={
             <div className="flex items-center gap-1.5">
               <Button
@@ -338,8 +352,11 @@ export function Dashboard() {
               </Button>
             </div>
           }
-          bodyClassName="grid gap-3 sm:grid-cols-2"
+          bodyClassName="grid grid-cols-1 gap-3 sm:grid-cols-2"
         >
+          <p role="status" aria-atomic="true" data-testid="catalog-source-status" className="col-span-full rounded-lg border border-border bg-background/40 p-3 text-xs leading-relaxed text-muted-foreground">
+            {catalogMessage}
+          </p>
           {games.map((game) => {
             const players = readGamePlayers(game);
             const wager = typeof game.wager === "number" ? game.wager : null;
@@ -349,37 +366,27 @@ export function Dashboard() {
             return (
               <article
                 key={game.id}
-                className="group flex flex-col rounded-xl border border-border bg-background/40 p-4 transition-colors hover:border-primary/40"
+                className="group flex min-w-0 flex-col rounded-xl border border-border bg-background/40 p-4 transition-colors hover:border-primary/40"
               >
-                <div className="flex items-start justify-between gap-2">
-                  <div className="flex items-center gap-2.5">
+                <div className="flex flex-wrap items-start justify-between gap-2">
+                  <div className="flex min-w-0 items-center gap-2.5">
                     <span className="flex size-9 shrink-0 items-center justify-center rounded-lg bg-primary/10 text-primary">
                       <Dices className="size-4.5" aria-hidden />
                     </span>
                     <div className="min-w-0">
-                      <h3 className="truncate text-sm font-semibold text-foreground">
+                      <h3 className="break-words text-sm font-semibold text-foreground">
                         {game.name}
                       </h3>
-                      <p className="truncate text-[11px] text-muted-foreground">{category}</p>
+                      <p className="break-words text-[11px] text-muted-foreground">{category}</p>
                     </div>
                   </div>
                   <Badge
                     variant="outline"
-                    className={cn(
-                      "shrink-0 gap-1",
-                      game.status === "active"
-                        ? "border-emerald-400/40 text-emerald-400"
-                        : "text-muted-foreground",
-                    )}
+                    className="shrink-0 gap-1 text-muted-foreground"
+                    data-testid="catalog-entry-status"
                   >
-                    <span
-                      className={cn(
-                        "size-1.5 rounded-full",
-                        game.status === "active" ? "bg-emerald-400" : "bg-muted-foreground",
-                      )}
-                      aria-hidden
-                    />
-                    {game.status}
+                    <span className="size-1.5 rounded-full bg-muted-foreground" aria-hidden />
+                    Unverified
                   </Badge>
                 </div>
 
@@ -407,7 +414,7 @@ export function Dashboard() {
                   </div>
                   <Button asChild size="xs" variant="brand-outline">
                     <Link href={`/games?game=${encodeURIComponent(game.id)}`}>
-                      Play
+                      Details
                       <ArrowRight />
                     </Link>
                   </Button>
@@ -452,7 +459,7 @@ export function Dashboard() {
             action={
               <Button asChild size="sm" variant="brand-outline">
                 <Link href="/games">
-                  Play the first round
+                  Browse catalog
                   <ArrowRight />
                 </Link>
               </Button>
@@ -504,7 +511,7 @@ export function Dashboard() {
             action={
               <Button asChild size="sm" variant="brand-outline">
                 <Link href="/games">
-                  Play a game
+                  Browse catalog
                   <ArrowRight />
                 </Link>
               </Button>
