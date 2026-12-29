@@ -531,7 +531,7 @@ export default function LandingPage() {
                   <span className={EYEBROW}>Questions</span>
                   <h2 className={`${SEC_TITLE} mt-4`}>Frequently asked questions</h2>
                 </div>
-                <FaqAccordionMonochrome items={FAQS} className="min-w-0 [&_button]:!gap-3 [&_button]:!px-4 [&_button]:!py-4 [&_button>span]:!size-8 [&_button>div]:min-w-0 [&_button>div>div:first-child]:flex-wrap [&_[aria-expanded=true]_[role=region]]:!max-h-none" />
+                <FaqAccordionMonochrome items={FAQS} className="min-w-0" />
               </div>
             </MotionReveal>
           </div>
