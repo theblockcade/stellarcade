@@ -58,23 +58,23 @@ const ECOSYSTEM_REPOS = [
 const MISSION_PILLARS = [
   {
     icon: ShieldCheck,
-    title: "Provably Fair by Design",
-    body: "Every round outcome is derived on-chain by the random-generator contract's commit-reveal scheme: the oracle's seed is hashed and committed before your bet, and the result follows from that seed and the round id alone.",
+    title: "Commit-Reveal Design",
+    body: "The random-generator and coin-flip contracts document a commit-reveal design. This is not a blanket fairness claim for every mode or a guarantee that an oracle will respond.",
   },
   {
     icon: Lock,
-    title: "Zero Custody",
-    body: "We never take custody of your keys or funds. Connect your self-custodied Freighter wallet and sign transactions only when initiating rounds or claiming prizes.",
+    title: "Wallet Architecture",
+    body: "The codebase includes a self-custody wallet integration. This is an architectural description, not a custody or security guarantee.",
   },
   {
     icon: Zap,
-    title: "Soroban Speed & Low Fees",
-    body: "Built directly on Stellar's Soroban smart contract platform, enabling 5-second ledger closes and fractions of a cent per transaction without layer-2 complexity.",
+    title: "Stellar & Soroban",
+    body: "The code uses Stellar's smart contract platform. Network confirmation time does not establish application availability or settlement time.",
   },
   {
     icon: Trophy,
-    title: "On-Chain Reward Pools",
-    body: "Tournament prize pools and daily quest rewards are held in smart contracts and distributed automatically according to immutable rules.",
+    title: "Contract Modules",
+    body: "The repository includes contract modules for tournaments and quests. Source code does not establish that these modules are deployed or funded.",
   },
 ];
 
@@ -137,14 +137,31 @@ export default function AboutPage() {
           </Badge>
         }
         title="About StellarCade"
-        description="A decentralized, provably fair gaming ecosystem built natively on Stellar and Soroban. Engineered for complete transparency, instant settlement, and non-custodial play."
+        description="An open-source arcade software project built on Stellar and Soroban. This page describes the architecture, not verified operational availability."
       />
+
+      <section aria-labelledby="testnet-scope" className="rounded-2xl border border-border bg-card/60 p-5 sm:p-6">
+        <h2 id="testnet-scope" className="text-base font-bold text-foreground">Testnet and service readiness</h2>
+        <p className="mt-2 text-sm leading-relaxed text-muted-foreground">
+          Testnet is a development network; its assets have no monetary value. Availability, settlement,
+          and security of the deployed services are not guaranteed. Do not treat the architecture below
+          as proof of operational readiness.
+        </p>
+        <div className="mt-3 flex flex-wrap gap-x-5 gap-y-3 text-sm">
+          <a className="font-semibold text-primary underline underline-offset-4" href="https://github.com/theblockcade/stellarcade/issues/1890">
+            View service incident
+          </a>
+          <a className="font-semibold text-primary underline underline-offset-4" href="https://developers.stellar.org/docs/networks/index">
+            About Stellar Testnet
+          </a>
+        </div>
+      </section>
 
       <section className="flex flex-col gap-4">
         <SectionIntro
           icon={CheckCircle2}
           title="Core Engineering Principles"
-          description="How StellarCade guarantees trustless fairness and player sovereignty across all game modes."
+          description="Design goals and code-level capabilities; these are not assurances that all modes or services are running."
         />
 
         <div className="grid gap-4 sm:grid-cols-2 xl:grid-cols-4">
@@ -167,7 +184,7 @@ export default function AboutPage() {
         <SectionIntro
           icon={Scale}
           title="How Provable Fairness Works"
-          description="Commit-reveal, exactly as the random-generator and coin-flip contracts implement it."
+          description="A code-level description of the random-generator and coin-flip example, not confirmation of a running service."
         />
 
         <ol className="grid gap-4 sm:grid-cols-2 xl:grid-cols-4">
@@ -197,10 +214,10 @@ export default function AboutPage() {
         </div>
 
         <div className="flex flex-wrap items-center gap-3">
-          <Button asChild size="sm" variant="brand">
+          <Button asChild size="sm" variant="brand" className="h-auto min-h-9 max-w-full whitespace-normal text-left">
             <Link href="/verify">
               Launch Interactive Fairness Verifier
-              <ArrowRight />
+              <ArrowRight className="shrink-0" />
             </Link>
           </Button>
           <Link
@@ -216,14 +233,14 @@ export default function AboutPage() {
         <SectionIntro
           icon={Code2}
           title="The StellarCade Family Repositories"
-          description="The four specialized codebases that comprise the open-source StellarCade ecosystem."
+          description="The four codebases linked below describe project components, not a live service inventory."
         />
 
-        <div className="grid gap-4 sm:grid-cols-2">
+        <div className="grid grid-cols-1 gap-4 sm:grid-cols-2">
           {ECOSYSTEM_REPOS.map((repo) => (
             <article
               key={repo.name}
-              className="flex flex-col gap-4 rounded-2xl border border-border bg-card/60 p-5 backdrop-blur-sm transition-colors hover:border-primary/40"
+              className="flex min-w-0 flex-col gap-4 rounded-2xl border border-border bg-card/60 p-5 backdrop-blur-sm transition-colors hover:border-primary/40"
             >
               <div>
                 <Badge variant="outline" className="rounded-md border-primary/30 text-primary">
@@ -241,8 +258,8 @@ export default function AboutPage() {
                 rel="noopener noreferrer"
                 className="mt-auto inline-flex items-center gap-1.5 font-mono text-xs font-semibold text-primary transition-opacity hover:opacity-80"
               >
-                github.com/theblockcade/{repo.name}
-                <ExternalLink className="size-3" aria-hidden />
+                <span className="min-w-0 break-all">github.com/theblockcade/{repo.name}</span>
+                <ExternalLink className="size-3 shrink-0" aria-hidden />
               </a>
             </article>
           ))}

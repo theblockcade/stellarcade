@@ -7,7 +7,16 @@ describe("AboutPage", () => {
   it("renders the main heading and subtitle", () => {
     render(<AboutPage />);
     expect(screen.getByRole("heading", { level: 1, name: /About StellarCade/i })).toBeInTheDocument();
-    expect(screen.getByText(/provably fair gaming ecosystem/i)).toBeInTheDocument();
+    expect(screen.getByText(/open-source arcade software project/i)).toBeInTheDocument();
+  });
+
+  it("distinguishes Testnet architecture from verified service readiness", () => {
+    render(<AboutPage />);
+    expect(screen.getByRole("region", { name: "Testnet and service readiness" })).toHaveTextContent(/no monetary value/);
+    expect(screen.getByRole("region", { name: "Testnet and service readiness" })).toHaveTextContent(/not guaranteed/);
+    expect(screen.getByRole("link", { name: "View service incident" })).toHaveAttribute("href", "https://github.com/theblockcade/stellarcade/issues/1890");
+    expect(screen.getByRole("link", { name: "About Stellar Testnet" })).toHaveAttribute("href", "https://developers.stellar.org/docs/networks/index");
+    expect(screen.queryByText(/instant settlement|guarantees trustless fairness/i)).not.toBeInTheDocument();
   });
 
   it("renders all 4 family repositories", () => {
