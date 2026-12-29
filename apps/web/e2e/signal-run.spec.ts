@@ -1,0 +1,154 @@
+import { test, expect } from "@playwright/test";
+import type { Page } from "@playwright/test";
+import { dailyBoards, shortestSolution } from "../app/play/signal-run/engine";
+
+// The Render API and Stellar RPC are unavailable, not every network request.
+// Guest gameplay may only use local static assets; no contract/wallet calls.
+const blockedOrigin = (url: URL) =>
+  url.origin === "https://stellarcade-backend.onrender.com" ||
+  url.origin === "https://stellarcade-arbiter.onrender.com" ||
+  url.origin === "https://soroban-testnet.stellar.org" ||
+  url.origin === "https://horizon-testnet.stellar.org" ||
+  url.origin === "https://horizon.stellar.org";
+
+async function openGuest(page: Page, touch = false) {
+  await page.route(url => blockedOrigin(url), route => route.abort());
+  await page.goto("/games");
+  const main = page.getByRole("main");
+  await expect(main).toHaveCount(1);
+  await expect(main.getByRole("heading", { name: "Games Arena" })).toBeVisible();
+  await expect(main.getByTestId("catalog-entry-status")).toHaveText(["Availability unverified", "Availability unverified", "Availability unverified"]);
+  const filter = main.getByRole("button", { name: "Free Daily Skill" });
+  if (touch) await filter.tap(); else await filter.click();
+  await expect(main.getByTestId("catalog-entry-status")).toHaveCount(0);
+  const entry = main.getByRole("link", { name: "Play Signal Run" });
+  await expect(entry).toBeVisible();
+  const requests: string[] = [];
+  page.on("request", request => { if (blockedOrigin(new URL(request.url()))) requests.push(request.url()); });
+  if (touch) await entry.tap(); else await entry.click();
+  await expect(page).toHaveURL(/\/play\/signal-run$/);
+  await expect(page.getByRole("group", { name: "5 by 5 route board" })).toBeVisible();
+  await expect(page.getByRole("button", { name: /connect wallet/i })).toHaveCount(0);
+  await expect(page.getByText(/No account, wallet, money, tokens, prizes or leaderboard/)).toBeVisible();
+  return requests;
+}
+function direction(a: number, b: number) { return b === a + 1 ? "ArrowRight" : b === a - 1 ? "ArrowLeft" : b === a + 5 ? "ArrowDown" : "ArrowUp"; }
+async function assertWidth(page: Page, width: number) {
+  await page.setViewportSize({ width, height: width === 320 ? 568 : 900 });
+  // Check actual controls, not only document overflow (site body clips x overflow).
+  await expect.poll(() => page.getByRole("group", { name: "5 by 5 route board" }).locator("button").evaluateAll((tiles) =>
+    tiles.length === 25 && tiles.every(tile => {
+      const b = tile.getBoundingClientRect();
+      return b.width >= 44 && b.height >= 44 && b.left >= -1 && b.right <= innerWidth + 1;
+    }))).toBe(true);
+  await expect.poll(() => page.evaluate(() => document.documentElement.scrollWidth <= innerWidth + 1)).toBe(true);
+}
+async function solveAll(page: Page, touch: boolean) {
+  const day = await page.locator("#daily-date").innerText();
+  const boards = dailyBoards(day);
+  const practice = page.getByRole("button", { name: "Untimed practice" });
+  if (touch) await practice.tap(); else { await practice.focus(); await page.keyboard.press("Enter"); }
+  await expect(page.locator("#time")).toHaveText("—");
+  let moves = 0;
+  for (let stage = 0; stage < boards.length; stage++) {
+    const path = shortestSolution(boards[stage])!;
+    await expect(page.locator("#stage-number")).toHaveText("0" + (stage + 1) + " / 03");
+    await expect(page.locator(".tile.player")).toHaveAttribute("data-cell", String(path[0]));
+    for (let i = 1; i < path.length; i++) {
+      if (touch) await page.locator('[data-cell="' + path[i] + '"]').tap();
+      else await page.keyboard.press(direction(path[i - 1], path[i]));
+      moves++;
+      await expect(page.locator("#moves")).toHaveText(String(moves));
+    }
+  }
+  await expect(page.getByRole("heading", { name: "Signal complete" })).toBeVisible();
+  await expect(page.locator("#summary strong").first()).toHaveText("3/3");
+  await expect(page.locator("#share-text")).toHaveValue(new RegExp("Signal Run.*" + day + " UTC\nUntimed practice · 3/3 boards"));
+  const replay = page.getByRole("button", { name: "Play same boards" });
+  if (touch) await replay.tap(); else { await replay.focus(); await page.keyboard.press("Enter"); }
+  await expect(page.locator("#moves")).toHaveText("0");
+  await expect(page.locator(".tile.player")).toHaveAttribute("data-cell", String(boards[0].start));
+}
+
+test("catalog guest entry is independent of Render and RPC; keyboard, replay and narrow layout", async ({ page }) => {
+  test.setTimeout(90_000);
+  await page.emulateMedia({ reducedMotion: "reduce" });
+  const requests = await openGuest(page);
+  for (const width of [320, 390, 768, 1440]) await assertWidth(page, width);
+  await expect(page.locator(".tile").first()).toHaveCSS("transition-duration", "0s");
+  await solveAll(page, false);
+  expect(requests).toEqual([]);
+});
+
+test("catalog to full guest route and replay with touch, without wallet or RPC", async ({ browser, browserName, baseURL }) => {
+  test.skip(browserName === "firefox", "Touch emulation is checked in Chromium and WebKit.");
+  test.setTimeout(90_000);
+  const context = await browser.newContext({ baseURL, viewport: { width: 390, height: 900 }, hasTouch: true, isMobile: true });
+  try {
+    const page = await context.newPage();
+    const requests = await openGuest(page, true);
+    await assertWidth(page, 320);
+    await assertWidth(page, 390);
+    await solveAll(page, true);
+    expect(requests).toEqual([]);
+  } finally { await context.close(); }
+});
+
+test("timed expiry, undo and restart preserve move count, keyboard focus leaves the board", async ({ page }) => {
+  await page.route(url => blockedOrigin(url), route => route.abort());
+  const requests: string[] = [];
+  page.on("request", request => { if (blockedOrigin(new URL(request.url()))) requests.push(request.url()); });
+  await page.goto("/play/signal-run");
+  await expect(page.getByRole("group", { name: "5 by 5 route board" })).toBeVisible();
+  await page.clock.install();
+  await page.getByRole("button", { name: "Play 90s" }).click();
+  const day = await page.locator("#daily-date").innerText();
+  const path = shortestSolution(dailyBoards(day)[0])!;
+  await page.keyboard.press(direction(path[0], path[1]));
+  await expect(page.locator("#moves")).toHaveText("1");
+  await page.keyboard.press("Tab");
+  await expect(page.getByRole("button", { name: "Undo" })).toBeFocused();
+  await page.keyboard.press("Shift+Tab");
+  await expect(page.locator(".tile.player")).toBeFocused();
+  await page.getByRole("button", { name: "Undo" }).click();
+  await expect(page.locator("#moves")).toHaveText("1");
+  await expect(page.locator(".tile.player")).toHaveAttribute("data-cell", String(path[0]));
+  await page.keyboard.press(direction(path[0], path[1]));
+  await page.getByRole("button", { name: "Restart board" }).click();
+  await expect(page.locator("#moves")).toHaveText("2");
+  await expect(page.locator(".tile.player")).toHaveAttribute("data-cell", String(path[0]));
+  await page.clock.fastForward(91_000);
+  await expect(page.getByRole("heading", { name: "Time's up" })).toBeVisible();
+  await expect(page.getByRole("button", { name: "Play same boards" })).toBeVisible();
+  await page.getByRole("button", { name: "Play same boards" }).click();
+  await expect(page.locator("#moves")).toHaveText("0");
+  await page.getByRole("button", { name: "End run" }).click();
+  await expect(page.getByRole("heading", { name: "Run ended" })).toBeVisible();
+  expect(requests).toEqual([]);
+});
+
+test("UTC midnight keeps an active run and explicit replay, but new-day mode refreshes", async ({ page }) => {
+  await page.route(url => blockedOrigin(url), route => route.abort());
+  await page.clock.install({ time: new Date("2026-12-29T23:59:30Z") });
+  await page.goto("/play/signal-run");
+  await expect(page.locator("#daily-date")).toHaveText("2026-12-29");
+  await page.getByRole("button", { name: "Play 90s" }).click();
+  await page.clock.fastForward(31_000);
+  await expect(page.locator("#daily-date")).toHaveText("2026-12-29");
+  await expect(page.locator("#mode-area")).toBeHidden();
+  await page.getByRole("button", { name: "End run" }).click();
+  await page.getByRole("button", { name: "Play same boards" }).click();
+  await expect(page.locator("#daily-date")).toHaveText("2026-12-29");
+  await page.getByRole("button", { name: "End run" }).click();
+  const choose = page.getByRole("button", { name: "Choose mode" });
+  await choose.hover();
+  await expect(choose).toHaveCSS("background-color", "rgb(229, 232, 223)");
+  await choose.click();
+  await expect(page.locator("#daily-date")).toHaveText("2026-12-30");
+  // Idle page crosses midnight without a reload; it displays the next day.
+  await page.clock.setSystemTime(new Date("2026-12-30T23:59:59Z"));
+  await page.clock.fastForward(2_000);
+  await expect(page.locator("#daily-date")).toHaveText("2026-12-31");
+  await page.getByRole("button", { name: "Untimed practice" }).click();
+  await expect(page.locator(".tile.player")).toHaveAttribute("data-cell", String(dailyBoards("2026-12-31")[0].start));
+});
