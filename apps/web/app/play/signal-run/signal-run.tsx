@@ -1,7 +1,7 @@
 "use client";
 
 import Link from "next/link";
-import { useEffect, useMemo, useReducer, useRef, useState, useSyncExternalStore } from "react";
+import { useEffect, useReducer, useRef, useState, useSyncExternalStore } from "react";
 import type { KeyboardEvent } from "react";
 import { STAGES, dailyKey, dailyBoards, bit, step, initialState, undo, validateMove } from "./engine";
 import type { Board, BoardState } from "./engine";
@@ -11,6 +11,8 @@ type Mode = "timed" | "relaxed";
 type Reason = "complete" | "time" | "stopped";
 type Focus = "board" | "result" | "mode";
 type RunState = {
+  day: string;
+  boards: Board[];
   stage: number;
   board: BoardState;
   mode: Mode | null;
@@ -25,11 +27,12 @@ type RunState = {
   focusRevision: number;
 };
 type Action =
-  | { type: "start"; mode: Mode; now: number }
+  | { type: "start"; mode: Mode; now: number; day: string }
   | { type: "move"; cell: number; now: number }
   | { type: "tick"; now: number }
   | { type: "undo" | "reset" | "stop"; now: number }
-  | { type: "choose" };
+  | { type: "choose"; day: string }
+  | { type: "refresh-day"; day: string };
 
 const format = (s: number) => Math.floor(s / 60) + ":" + String(s % 60).padStart(2, "0");
 const remaining = (started: number, now: number) => Math.max(0, Math.ceil((DURATION - (now - started)) / 1000));
@@ -37,8 +40,9 @@ const elapsed = (started: number, now: number) => Math.max(0, Math.floor((now - 
 const reasonTitle = (reason: Reason) => reason === "complete" ? "Signal complete" : reason === "time" ? "Time's up" : "Run ended";
 const focusNext = (state: RunState, focus: Focus): RunState => ({ ...state, focus, focusRevision: state.focusRevision + 1 });
 
-function freshRun(boards: Board[]): RunState {
-  return { stage: 0, board: initialState(boards[0]), mode: null, reason: null, startedAt: 0, remaining: 90,
+function freshRun(day: string): RunState {
+  const boards = dailyBoards(day);
+  return { day, boards, stage: 0, board: initialState(boards[0]), mode: null, reason: null, startedAt: 0, remaining: 90,
     elapsed: 0, moves: 0, completed: 0, feedback: "Choose a mode to begin. Tap adjacent squares or use the arrow keys.", focus: null, focusRevision: 0 };
 }
 function finish(state: RunState, reason: Reason, now: number): RunState {
@@ -48,10 +52,14 @@ function finish(state: RunState, reason: Reason, now: number): RunState {
     feedback: reasonTitle(reason) + ". " + state.completed + " of 3 boards completed.",
   }, "result");
 }
-function reducer(boards: Board[], state: RunState, action: Action): RunState {
-  if (action.type === "choose") return focusNext({ ...freshRun(boards), focusRevision: state.focusRevision }, "mode");
+function reducer(state: RunState, action: Action): RunState {
+  const boards = state.boards;
+  // A run and explicit replay keep their date, even across UTC midnight.
+  // Idle/new-mode sessions refresh to the actual browser UTC day.
+  if (action.type === "refresh-day") return !state.mode && state.day !== action.day ? freshRun(action.day) : state;
+  if (action.type === "choose") return focusNext({ ...freshRun(action.day), focusRevision: state.focusRevision }, "mode");
   if (action.type === "start") return focusNext({
-    ...freshRun(boards), mode: action.mode, startedAt: action.now, focusRevision: state.focusRevision,
+    ...freshRun(action.day), mode: action.mode, startedAt: action.now, focusRevision: state.focusRevision,
     feedback: (action.mode === "timed" ? "90-second run" : "Untimed practice") + " started. Activate relay 1.",
   }, "board");
   if (!state.mode || state.reason) return state;
@@ -122,8 +130,8 @@ function Tile({ cell, board, state, active, onMove }: { cell: number; board: Boa
 }
 
 function SignalRunGame({ day }: { day: string }) {
-  const boards = useMemo(() => dailyBoards(day), [day]);
-  const [state, dispatch] = useReducer((s: RunState, a: Action) => reducer(boards, s, a), boards, freshRun);
+  const [state, dispatch] = useReducer(reducer, day, freshRun);
+  const boards = state.boards;
   const [copyStatus, setCopyStatus] = useState("");
   const boardRef = useRef<HTMLDivElement>(null);
   const resultRef = useRef<HTMLElement>(null);
@@ -131,9 +139,14 @@ function SignalRunGame({ day }: { day: string }) {
   const shareRef = useRef<HTMLTextAreaElement>(null);
   const board = boards[state.stage], active = !!state.mode && !state.reason;
   const totalPar = boards.reduce((sum, b) => sum + b.par, 0);
-  const start = (mode: Mode) => { setCopyStatus(""); dispatch({ type: "start", mode, now: performance.now() }); };
+  const start = (mode: Mode, replay = false) => { setCopyStatus(""); dispatch({ type: "start", mode, now: performance.now(), day: replay ? state.day : dailyKey() }); };
   const move = (cell: number) => dispatch({ type: "move", cell, now: performance.now() });
   const command = (type: "undo" | "reset" | "stop") => dispatch({ type, now: performance.now() });
+  useEffect(() => {
+    if (state.mode) return;
+    const timer = window.setInterval(() => dispatch({ type: "refresh-day", day: dailyKey() }), 1000);
+    return () => window.clearInterval(timer);
+  }, [state.mode]);
   useEffect(() => {
     if (!active || state.mode !== "timed") return;
     const timer = window.setInterval(() => dispatch({ type: "tick", now: performance.now() }), 200);
@@ -154,7 +167,7 @@ function SignalRunGame({ day }: { day: string }) {
     const keys: Record<string, number> = { ArrowUp: n - 5, ArrowDown: n + 5, ArrowLeft: n - 1, ArrowRight: n + 1 };
     if (Object.hasOwn(keys, event.key)) { event.preventDefault(); move(keys[event.key]); }
   }
-  const shareText = "Signal Run — " + day + " UTC\n" + (state.mode === "timed" ? "90-second run" : "Untimed practice") +
+  const shareText = "Signal Run — " + state.day + " UTC\n" + (state.mode === "timed" ? "90-second run" : "Untimed practice") +
     " · " + state.completed + "/3 boards · " + state.moves + " moves (par " + totalPar + ") · " + format(state.elapsed) +
     "\nGuest game, no prizes or leaderboard.";
   async function copy() {
@@ -164,7 +177,7 @@ function SignalRunGame({ day }: { day: string }) {
   return <main id="signal-game">
     <section className="hero" aria-labelledby="signal-title">
       <div><p className="eyebrow"><span className="dot" /> DAILY ROUTE CHALLENGE</p><h1 id="signal-title" aria-label="Signal Run">Signal<span>Run.</span></h1><p className="lede">Connect the relays. Leave no way back.</p></div>
-      <div className="date-chip"><span>DAILY BOARD / UTC</span><strong id="daily-date">{day}</strong><small>Same layout for everyone on this date</small></div>
+      <div className="date-chip"><span>DAILY BOARD / UTC</span><strong id="daily-date">{state.day}</strong><small>Same layout for everyone on this date</small></div>
     </section>
     <div className="layout">
       <section className="play" aria-label="Signal Run game">
@@ -209,7 +222,7 @@ function SignalRunGame({ day }: { day: string }) {
           <div id="summary" className="summary">{[["BOARDS", state.completed + "/3"], ["MOVES", state.moves], ["TIME", format(state.elapsed)]].map(([label, value]) => <div key={label}><span>{label}</span><strong>{value}</strong></div>)}</div>
           <label className="share-label" htmlFor="share-text">Result to share manually</label><textarea ref={shareRef} id="share-text" rows={3} value={shareText} readOnly />
           <button id="copy-result" className="copy-button" type="button" onClick={copy}>Copy result text</button><p id="copy-status" className="small-print" role="status">{copyStatus}</p>
-          <div className="result-actions"><button type="button" className="primary" onClick={() => start(state.mode!)}>Play same boards</button><button type="button" className="secondary" onClick={() => dispatch({ type: "choose" })}>Choose mode</button></div>
+          <div className="result-actions"><button type="button" className="primary" onClick={() => start(state.mode!, true)}>Play same boards</button><button type="button" className="secondary" onClick={() => dispatch({ type: "choose", day: dailyKey() })}>Choose mode</button></div>
         </section>}
       </aside>
     </div>

@@ -157,3 +157,5 @@
 .signal-run .mode-area[hidden], .signal-run .result[hidden] { display:none; }
 .signal-run .loading { min-height:100svh; display:grid; place-items:center; padding:24px; }
 .signal-run .board { max-width:475px; }
+
+.signal-run .result .secondary:hover { background:#e5e8df; color:var(--ink); }
