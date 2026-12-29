@@ -1,7 +1,7 @@
 "use client";
 
 import * as React from "react";
-import { useState } from "react";
+import { useId, useState } from "react";
 import { cn } from "@/lib/utils";
 
 export interface FaqMonochromeItem {
@@ -16,34 +16,19 @@ export interface FaqAccordionMonochromeProps {
 }
 
 /**
- * Expandable FAQ list, from 21st.dev's "FAQ Monochrome" pattern — just the
- * card-list interaction (per-card cursor-following glow, expand/collapse,
- * meta tag), not the full page it shipped in. Dropped from the source:
- *
- * - The outer min-h-screen wrapper, its own "Questions" header, and the
- *   aurora/overlay background layers — this app's landing page already has
- *   its own eyebrow/heading for this section (see app/page.tsx's #faq
- *   section) and its own hero-level background; keeping both would just be
- *   two competing headers stacked on top of each other.
- * - The day/night theme toggle and its MutationObserver/localStorage
- *   ("bento-theme") sync logic — this app has a single dark theme (see
- *   app/globals.css), so there's nothing to toggle.
- * - The "Signal FAQ" intro pill (spinning conic-gradient beam + pulse ring)
- *   — decorative chrome that duplicated the section's own heading context
- *   without adding real information.
- *
- * Also fixed to compile under this project's strict TypeScript: the source
- * left several callback params (`event`, `index`) implicitly `any`, and set
- * a custom CSS property (`--faq-outline`) directly in a style object, which
- * React.CSSProperties doesn't recognize without a cast.
+ * Existing 21st.dev "FAQ Monochrome" visual pattern with the APG accordion
+ * structure: each heading contains its disclosure button, and its answer
+ * is a sibling panel. Collapsed panels are hidden rather than merely clipped.
  */
 export function FaqAccordionMonochrome({ items, className }: FaqAccordionMonochromeProps) {
+  const instanceId = useId();
   const [activeIndex, setActiveIndex] = useState(-1);
 
   const toggleQuestion = (index: number) => setActiveIndex((prev) => (prev === index ? -1 : index));
 
   const setCardGlow = (event: React.MouseEvent<HTMLLIElement>) => {
     const target = event.currentTarget;
+    if (window.matchMedia("(prefers-reduced-motion: reduce)").matches || target.closest('[data-motion-paused="true"]')) return;
     const rect = target.getBoundingClientRect();
     target.style.setProperty("--faq-x", `${event.clientX - rect.left}px`);
     target.style.setProperty("--faq-y", `${event.clientY - rect.top}px`);
@@ -56,28 +41,28 @@ export function FaqAccordionMonochrome({ items, className }: FaqAccordionMonochr
   };
 
   return (
-    <ul className={cn("space-y-4", className)}>
+    <ul className={cn("min-w-0 space-y-4", className)}>
       {items.map((item, index) => {
         const open = activeIndex === index;
-        const panelId = `faq-panel-${index}`;
-        const buttonId = `faq-trigger-${index}`;
+        const panelId = `${instanceId}-panel-${index}`;
+        const buttonId = `${instanceId}-trigger-${index}`;
+        const questionId = `${instanceId}-question-${index}`;
+        const metaId = `${instanceId}-meta-${index}`;
 
         return (
           <li
             key={item.question}
-            // bg-card (--sc-bg-card) is only 5% white — fine as a glass tint
-            // over a solid page, but this app now runs an animated mesh
-            // behind every section, so a literal near-opaque background is
-            // used instead of the token (still blurred, so it still reads as
-            // "glass," just not see-through to the moving lines underneath).
-            className="group relative overflow-hidden rounded-3xl border border-border bg-[rgba(10,10,10,0.85)] backdrop-blur-xl transition-all duration-500 hover:-translate-y-0.5 focus-within:-translate-y-0.5 shadow-[0_36px_140px_-60px_rgba(10,10,10,0.95)]"
+            // Keep the near-opaque glass surface over the animated mesh.
+            className="group @container/faq-card relative min-w-0 overflow-hidden rounded-3xl border border-border bg-[rgba(10,10,10,0.85)] backdrop-blur-xl shadow-[0_36px_140px_-60px_rgba(10,10,10,0.95)]"
             onMouseMove={setCardGlow}
             onMouseLeave={clearCardGlow}
           >
             <div
+              aria-hidden="true"
               className={cn(
-                "pointer-events-none absolute inset-0 transition-opacity duration-500",
-                open ? "opacity-100" : "opacity-0 group-hover:opacity-100",
+                "pointer-events-none absolute inset-0 motion-safe:transition-opacity motion-safe:duration-300",
+                // Bound the glow intensity so body and badge text do not lose contrast.
+                open ? "opacity-20" : "opacity-0 group-hover:opacity-20",
               )}
               style={{
                 background:
@@ -85,56 +70,55 @@ export function FaqAccordionMonochrome({ items, className }: FaqAccordionMonochr
               }}
             />
 
-            <button
-              type="button"
-              id={buttonId}
-              aria-controls={panelId}
-              aria-expanded={open}
-              onClick={() => toggleQuestion(index)}
-              style={{ "--faq-outline": "var(--accent)" } as React.CSSProperties}
-              className="relative flex w-full items-start gap-6 px-8 py-7 text-left transition-colors duration-300 focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-4 focus-visible:outline-[var(--faq-outline)]"
-            >
-              <span className="relative flex h-12 w-12 shrink-0 items-center justify-center rounded-full border border-border bg-muted transition-all duration-500 group-hover:scale-105">
-                <span
-                  className={cn(
-                    "pointer-events-none absolute inset-0 rounded-full border border-border opacity-30",
-                    open && "animate-ping",
-                  )}
-                />
-                <svg
-                  className={cn("relative h-5 w-5 text-foreground transition-transform duration-500", open && "rotate-45")}
-                  viewBox="0 0 24 24"
-                  fill="none"
-                  xmlns="http://www.w3.org/2000/svg"
-                >
-                  <path d="M12 5v14" stroke="currentColor" strokeWidth="1.5" strokeLinecap="round" />
-                  <path d="M5 12h14" stroke="currentColor" strokeWidth="1.5" strokeLinecap="round" />
-                </svg>
-              </span>
+            <h3>
+              <button
+                type="button"
+                id={buttonId}
+                aria-controls={panelId}
+                aria-expanded={open}
+                aria-labelledby={questionId}
+                aria-describedby={item.meta ? metaId : undefined}
+                onClick={() => toggleQuestion(index)}
+                className="relative flex w-full min-w-0 items-start gap-3 rounded-3xl px-4 py-4 text-left focus-visible:outline-2 focus-visible:-outline-offset-4 focus-visible:outline-[var(--accent)]"
+              >
+                <span aria-hidden="true" className="relative flex size-8 shrink-0 items-center justify-center rounded-full border border-border bg-muted">
+                  <svg
+                    aria-hidden="true"
+                    className={cn(
+                      "relative size-5 text-foreground motion-safe:transition-transform motion-safe:duration-300",
+                      open && "rotate-45",
+                    )}
+                    viewBox="0 0 24 24"
+                    fill="none"
+                    xmlns="http://www.w3.org/2000/svg"
+                  >
+                    <path d="M12 5v14" stroke="currentColor" strokeWidth="1.5" strokeLinecap="round" />
+                    <path d="M5 12h14" stroke="currentColor" strokeWidth="1.5" strokeLinecap="round" />
+                  </svg>
+                </span>
 
-              <div className="flex flex-1 flex-col gap-4">
-                <div className="flex flex-col gap-3 sm:flex-row sm:items-center sm:gap-4">
-                  <h3 className="text-lg font-medium leading-tight text-foreground sm:text-xl">{item.question}</h3>
+                <span className="flex min-w-0 flex-1 flex-col gap-3 @md/faq-card:flex-row @md/faq-card:flex-wrap @md/faq-card:items-center @md/faq-card:gap-4">
+                  <span id={questionId} className="min-w-0 text-lg font-medium leading-tight text-foreground [overflow-wrap:anywhere] sm:text-xl">{item.question}</span>
                   {item.meta && (
-                    <span className="inline-flex w-fit items-center rounded-full border border-border px-3 py-1 text-[10px] uppercase tracking-[0.35em] text-muted-foreground sm:ml-auto">
+                    <span id={metaId} aria-hidden="true" className="inline-flex w-fit max-w-full items-center rounded-full border border-border px-3 py-1 text-[10px] uppercase tracking-[0.35em] text-muted-foreground [overflow-wrap:anywhere] @md/faq-card:ml-auto">
                       {item.meta}
                     </span>
                   )}
-                </div>
+                </span>
+              </button>
+            </h3>
 
-                <div
-                  id={panelId}
-                  role="region"
-                  aria-labelledby={buttonId}
-                  className={cn(
-                    "overflow-hidden text-sm leading-relaxed text-muted-foreground transition-[max-height] duration-500 ease-out",
-                    open ? "max-h-64" : "max-h-0",
-                  )}
-                >
-                  <p className="pr-2">{item.answer}</p>
-                </div>
-              </div>
-            </button>
+            {/* Use the full card width on narrow/enlarged layouts; align with
+                the question on wider cards. No height cap on readable text. */}
+            <div
+              id={panelId}
+              role="region"
+              aria-labelledby={buttonId}
+              hidden={!open}
+              className="relative min-w-0 px-4 pb-4 text-sm leading-relaxed text-muted-foreground [overflow-wrap:anywhere] @md/faq-card:pl-[3.75rem]"
+            >
+              <p>{item.answer}</p>
+            </div>
           </li>
         );
       })}

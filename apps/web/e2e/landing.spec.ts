@@ -50,7 +50,15 @@ test.describe("Landing & Navigation", () => {
       await question.focus();
       await question.press("Enter");
       await expect(question).toHaveAttribute("aria-expanded", "true");
-      await expect(question).toContainText("Testnet assets have no real monetary value");
+      await expect(question).toHaveAccessibleName("Is this Mainnet?");
+      const answer = page.getByRole("region", { name: "Is this Mainnet?" });
+      await expect(answer).toBeVisible();
+      await expect(answer).toContainText("Testnet assets have no real monetary value");
+      await expect(question).not.toContainText("Testnet assets have no real monetary value");
+      await expect(question).toBeFocused();
+      await question.press("Space");
+      await expect(question).toHaveAttribute("aria-expanded", "false");
+      await expect(answer).not.toBeVisible();
       expect(await disclosure.evaluate((element) => element.scrollWidth <= element.clientWidth + 1)).toBe(true);
       expect(await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth + 1)).toBe(true);
     }
