@@ -180,13 +180,19 @@ export function Dashboard() {
 
   React.useEffect(() => setMounted(true), []);
 
+  // StrictMode can replay the mount effect. Only the latest refresh may
+  // replace data or clear the busy flag, including after a failed response.
+  const catalogRequest = React.useRef(0);
   const syncGames = React.useCallback(async () => {
+    const request = ++catalogRequest.current;
+    const isCurrent = () => request === catalogRequest.current;
     setIsSyncing(true);
     try {
       const client = new ApiClient({
         baseUrl: typeof window !== "undefined" ? window.location.origin : "",
       });
       const result = await client.getGames();
+      if (!isCurrent()) return;
       if (result.success && Array.isArray(result.data)) {
         setGames(result.data);
         setCatalogSource("received");
@@ -195,15 +201,18 @@ export function Dashboard() {
         setCatalogSource("unavailable");
       }
     } catch {
-      setGames(ONCHAIN_GAMES_CATALOG);
-      setCatalogSource("unavailable");
+      if (isCurrent()) {
+        setGames(ONCHAIN_GAMES_CATALOG);
+        setCatalogSource("unavailable");
+      }
     } finally {
-      setIsSyncing(false);
+      if (isCurrent()) setIsSyncing(false);
     }
   }, []);
 
   React.useEffect(() => {
     void syncGames();
+    return () => { catalogRequest.current += 1; };
   }, [syncGames]);
 
   const isConnected = mounted && wallet.capabilities.isConnected;
