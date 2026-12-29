@@ -1,6 +1,7 @@
 "use client";
 
 import Link from "next/link";
+import Image from "next/image";
 import { useEffect, useReducer, useRef, useState, useSyncExternalStore } from "react";
 import type { KeyboardEvent } from "react";
 import { STAGES, dailyKey, dailyBoards, bit, step, initialState, undo, validateMove } from "./engine";
@@ -238,7 +239,7 @@ export default function SignalRun() {
   const day = useSyncExternalStore(subscribe, dailyKey, serverDay);
   return <div className="signal-run">
     <a className="skip" href="#signal-game">Skip to game</a>
-    <header className="mast"><div className="brand"><span className="brand-mark" aria-hidden="true"><i /><i /><i /></span> STELLARCADE <span className="slash">/</span> LAB</div><div className="local"><Link className="back" href="/games" prefetch={false}>← Games</Link><span>GUEST PLAY · 01</span></div></header>
+    <header className="mast"><div className="brand"><Image className="brand-mark" src="/favicon-logo.webp" width={27} height={27} alt="" /> STELLARCADE <span className="slash">/</span> LAB</div><div className="local"><Link className="back" href="/games" prefetch={false}>← Games</Link><span>GUEST PLAY · 01</span></div></header>
     {day ? <SignalRunGame key={day} day={day} /> : <main id="signal-game" className="loading"><h1>Signal Run</h1><p role="status">Loading today&apos;s routes…</p></main>}
   </div>;
 }

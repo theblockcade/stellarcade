@@ -32,6 +32,53 @@ async function openGuest(page: Page, touch = false) {
   await expect(page.getByText(/No account, wallet, money, tokens, prizes or leaderboard/)).toBeVisible();
   return requests;
 }
+async function assertBrandTheme(page: Page) {
+  // Compare the actual rendered route with shared product tokens, not a screenshot snapshot.
+  const styles = await page.evaluate(() => {
+    const probe = document.createElement("span");
+    document.body.appendChild(probe);
+    const token = (name: string) => {
+      probe.style.color = "var(" + name + ")";
+      return getComputedStyle(probe).color;
+    };
+    const css = (selector: string) => getComputedStyle(document.querySelector(selector)!);
+    const result = {
+      root: css(".signal-run").backgroundColor,
+      headline: css(".signal-run h1 span").color,
+      primary: css(".signal-run .primary").backgroundColor,
+      player: css(".signal-run .tile.player").backgroundColor,
+      relay: css(".signal-run .tile.relay.next .glyph").backgroundColor,
+      panel: css(".signal-run .intro").backgroundColor,
+      display: css(".signal-run h1").fontFamily,
+      body: css(".signal-run").fontFamily,
+      navy: token("--sc-bg-dark"),
+      teal: token("--sc-accent"),
+      card: token("--sc-bg-card"),
+      commonBody: getComputedStyle(document.body).fontFamily,
+      displayToken: (probe.style.fontFamily = "var(--font-display)", getComputedStyle(probe).fontFamily),
+    };
+    probe.remove();
+    return result;
+  });
+  expect(styles.root).toBe(styles.navy);
+  expect(styles.headline).toBe(styles.teal);
+  expect(styles.primary).toBe(styles.teal);
+  expect(styles.player).toBe(styles.teal);
+  expect(styles.relay).toBe(styles.teal);
+  expect(styles.panel).toBe(styles.card);
+  expect(styles.body).toBe(styles.commonBody);
+  expect(styles.display).toBe(styles.displayToken);
+  await expect(page.locator(".signal-run .brand-mark")).toBeVisible();
+  await expect.poll(() => page.locator(".signal-run .brand-mark").evaluate((img: HTMLImageElement) => img.complete && img.naturalWidth > 0)).toBe(true);
+  // Focus remains identifiable on the bright teal player via dark inset ring.
+  await page.getByRole("button", { name: "Untimed practice" }).focus();
+  await page.keyboard.press("Enter");
+  await expect(page.locator(".tile.player")).toBeFocused();
+  await expect(page.locator(".tile.player")).toHaveCSS("outline-color", styles.navy);
+  await page.getByRole("button", { name: "End run" }).click();
+  await page.getByRole("button", { name: "Choose mode" }).click();
+}
+
 function direction(a: number, b: number) { return b === a + 1 ? "ArrowRight" : b === a - 1 ? "ArrowLeft" : b === a + 5 ? "ArrowDown" : "ArrowUp"; }
 async function assertWidth(page: Page, width: number) {
   await page.setViewportSize({ width, height: width === 320 ? 568 : 900 });
@@ -75,6 +122,7 @@ test("catalog guest entry is independent of Render and RPC; keyboard, replay and
   await page.emulateMedia({ reducedMotion: "reduce" });
   const requests = await openGuest(page);
   for (const width of [320, 390, 768, 1440]) await assertWidth(page, width);
+  await assertBrandTheme(page);
   await expect(page.locator(".tile").first()).toHaveCSS("transition-duration", "0s");
   await solveAll(page, false);
   expect(requests).toEqual([]);
@@ -142,7 +190,8 @@ test("UTC midnight keeps an active run and explicit replay, but new-day mode ref
   await page.getByRole("button", { name: "End run" }).click();
   const choose = page.getByRole("button", { name: "Choose mode" });
   await choose.hover();
-  await expect(choose).toHaveCSS("background-color", "rgb(229, 232, 223)");
+  await expect(choose).not.toHaveCSS("background-color", "rgba(0, 0, 0, 0)");
+  await expect(choose).toHaveCSS("color", "rgb(255, 255, 255)");
   await choose.click();
   await expect(page.locator("#daily-date")).toHaveText("2026-12-30");
   // Idle page crosses midnight without a reload; it displays the next day.

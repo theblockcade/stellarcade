@@ -96,9 +96,9 @@ function GamesPageContent() {
         <section aria-labelledby="guest-games-title" className="min-w-0 space-y-3">
           <h2 id="guest-games-title" className="text-base font-bold text-foreground">Free daily skill</h2>
           <article className="flex min-w-0 flex-col gap-4 rounded-2xl border border-primary/30 bg-card/60 p-5 sm:flex-row sm:items-center" data-testid="signal-run-catalog">
-            <div aria-hidden="true" className="grid w-28 shrink-0 grid-cols-3 gap-1 rounded-xl bg-[#17282c] p-2">
+            <div aria-hidden="true" className="grid w-28 shrink-0 grid-cols-3 gap-1 rounded-xl border border-border bg-background p-2">
               {["S", "", "1", "", "×", "", "2", "", "E"].map((tile, i) => (
-                <span key={i} className={cn("flex aspect-square items-center justify-center rounded-md text-xs font-bold", tile === "S" ? "bg-[#e98966] text-[#17282c]" : tile === "1" ? "bg-[#ffd56b] text-[#17282c]" : "bg-[#40565a] text-[#f8f6ee]")}>{tile}</span>
+                <span key={i} className={cn("flex aspect-square items-center justify-center rounded-md text-xs font-bold", tile === "S" ? "bg-primary text-primary-foreground" : tile === "1" ? "border border-primary bg-primary/15 text-primary" : "border border-border bg-card text-foreground")}>{tile}</span>
               ))}
             </div>
             <div className="min-w-0 flex-1">
