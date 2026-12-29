@@ -10,10 +10,10 @@ describe("AppPage", () => {
     });
   });
 
-  it("renders the live arena panel with the on-chain game catalog", async () => {
+  it("renders the catalog panel without asserting live availability", async () => {
     render(<AppPage />);
     await waitFor(() => {
-      expect(screen.getByRole("heading", { level: 2, name: /Live arena/i })).toBeInTheDocument();
+      expect(screen.getByRole("heading", { level: 2, name: /Game catalog/i })).toBeInTheDocument();
     });
     expect(screen.getByRole("heading", { level: 3, name: /Coinflip Duel/i })).toBeInTheDocument();
   });

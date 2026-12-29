@@ -51,7 +51,7 @@ function GamesPageContent() {
       <PageHeader
         icon={<Gamepad2 />}
         title="Games Arena"
-        description="Explore on-chain arcade matches. Every game is non-custodial, settled on Soroban, and cryptographically provable."
+        description="Explore the bundled Testnet catalog. Runtime availability and settlement are not verified by this listing."
         actions={
           <>
             <Button asChild variant="outline" size="sm">
@@ -104,9 +104,9 @@ function GamesPageContent() {
               <Badge variant="outline" className="rounded-md border-primary/30 text-primary">
                 {String(game.category ?? "Arcade")}
               </Badge>
-              <span className="inline-flex items-center gap-1 text-xs text-muted-foreground">
-                <Users className="size-3.5" aria-hidden />
-                {typeof game.players === "number" ? `${game.players} active` : "Live on Testnet"}
+              <span className="inline-flex items-center gap-1 text-right text-xs text-muted-foreground" data-testid="catalog-entry-status">
+                <Users className="size-3.5 shrink-0" aria-hidden />
+                Availability unverified
               </span>
             </div>
 
@@ -135,7 +135,7 @@ function GamesPageContent() {
                 onClick={() => handleStartPlay(game)}
                 data-testid={`btn-play-game-${game.id}`}
               >
-                Play Now
+                Details
                 <ArrowRight />
               </Button>
             </div>

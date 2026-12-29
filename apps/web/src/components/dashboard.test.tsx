@@ -1,4 +1,4 @@
-import { render, screen, waitFor, within } from "@testing-library/react";
+import { fireEvent, render, screen, waitFor, within } from "@testing-library/react";
 import { beforeEach, describe, expect, it, vi } from "vitest";
 import { Dashboard } from "./dashboard";
 
@@ -129,5 +129,39 @@ describe("Dashboard player counts", () => {
     expect(within(tile).getByText("—")).toBeInTheDocument();
     expect(tile).toHaveTextContent("Player counts unavailable");
     expect(within(tile).queryByText("0")).not.toBeInTheDocument();
+  });
+});
+
+
+describe("Dashboard catalog availability", () => {
+  it("renders the bundled catalog without declaring live games on API failure", async () => {
+    render(<Dashboard />);
+    await waitFor(() => expect(screen.getByTestId("catalog-source-status")).toHaveTextContent("Catalog API unavailable"));
+    expect(screen.getByText("Catalog entries")).toBeInTheDocument();
+    expect(screen.queryByText("Games live")).not.toBeInTheDocument();
+    expect(screen.queryByRole("heading", { name: "Live arena" })).not.toBeInTheDocument();
+    expect(screen.getAllByTestId("catalog-entry-status").every((status) => status.textContent === "Unverified")).toBe(true);
+    expect(screen.queryByText(/synced/i)).not.toBeInTheDocument();
+  });
+
+  it("distinguishes an API catalog response from verified availability and clears stale telemetry on failure", async () => {
+    apiState.games = { success: true, data: [game("synthetic-entry", 7)] };
+    render(<Dashboard />);
+    await waitFor(() => expect(screen.getByTestId("catalog-source-status")).toHaveTextContent("Catalog response received. Availability unverified."));
+    expect(screen.getByTestId("catalog-entry-status")).toHaveTextContent("Unverified");
+    expect(screen.getByTestId("dashboard-players-tile")).toHaveTextContent("7");
+    apiState.games = { success: false };
+    fireEvent.click(screen.getByRole("button", { name: "Refresh games" }));
+    await waitFor(() => expect(screen.getByTestId("catalog-source-status")).toHaveTextContent("Catalog API unavailable"));
+    expect(screen.queryByText("synthetic-entry")).not.toBeInTheDocument();
+    expect(screen.getByTestId("dashboard-players-tile")).toHaveTextContent("Player counts unavailable");
+  });
+
+  it("treats a valid empty catalog response as received, not a fallback", async () => {
+    apiState.games = { success: true, data: [] };
+    render(<Dashboard />);
+    await waitFor(() => expect(screen.getByTestId("catalog-source-status")).toHaveTextContent("Catalog response received"));
+    expect(screen.queryAllByTestId("catalog-entry-status")).toHaveLength(0);
+    expect(screen.getByTestId("catalog-source-status")).toHaveTextContent("Availability unverified");
   });
 });
