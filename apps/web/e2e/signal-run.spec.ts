@@ -18,9 +18,7 @@ async function openGuest(page: Page, touch = false) {
   await expect(main).toHaveCount(1);
   await expect(main.getByRole("heading", { name: "Games Arena" })).toBeVisible();
   await expect(main.getByTestId("catalog-entry-status")).toHaveText(["Availability unverified", "Availability unverified", "Availability unverified"]);
-  const filter = main.getByRole("button", { name: "Free Daily Skill" });
-  if (touch) await filter.tap(); else await filter.click();
-  await expect(main.getByTestId("catalog-entry-status")).toHaveCount(0);
+  await expect(main.getByRole("group", { name: "Filter games by category" })).toHaveCount(0);
   const entry = main.getByRole("link", { name: "Play Signal Run" });
   await expect(entry).toBeVisible();
   const requests: string[] = [];
@@ -55,6 +53,7 @@ async function assertBrandTheme(page: Page) {
       teal: token("--sc-accent"),
       card: token("--sc-bg-card"),
       commonBody: getComputedStyle(document.body).fontFamily,
+      displayDeclaration: getComputedStyle(document.documentElement).getPropertyValue("--font-display").trim(),
       displayToken: (probe.style.fontFamily = "var(--font-display)", getComputedStyle(probe).fontFamily),
     };
     probe.remove();
@@ -67,6 +66,8 @@ async function assertBrandTheme(page: Page) {
   expect(styles.relay).toBe(styles.teal);
   expect(styles.panel).toBe(styles.card);
   expect(styles.body).toBe(styles.commonBody);
+  expect(styles.displayDeclaration).not.toBe("");
+  expect(styles.display).not.toBe(styles.body);
   expect(styles.display).toBe(styles.displayToken);
   await expect(page.locator(".signal-run .brand-mark")).toBeVisible();
   await expect.poll(() => page.locator(".signal-run .brand-mark").evaluate((img: HTMLImageElement) => img.complete && img.naturalWidth > 0)).toBe(true);

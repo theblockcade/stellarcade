@@ -125,7 +125,7 @@ const AppShellContent: React.FC<{ children: React.ReactNode }> = ({ children }) 
   const pathname = usePathname();
   const router = useRouter();
   const route = useMemo(() => getAppRoute(pathname), [pathname]);
-  useWalletStatus();
+  const wallet = useWalletStatus();
 
   /*
    * Profile sync now goes through useProfile/profile-service rather than an
@@ -316,7 +316,8 @@ const AppShellContent: React.FC<{ children: React.ReactNode }> = ({ children }) 
             >
               <Search />
             </Button>
-            <HeaderWalletControl />
+            {/* The guest arcade catalog is browse/play-first. Existing connected/in-progress users keep their account control. */}
+            {(route !== "games" || wallet.capabilities.isConnected || wallet.capabilities.isConnecting || wallet.capabilities.isReconnecting) && <HeaderWalletControl />}
           </div>
         </header>
 
