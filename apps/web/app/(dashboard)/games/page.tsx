@@ -17,6 +17,7 @@ import type { Game } from "../../../src/types/api-client";
 
 const CATEGORIES = [
   { id: "all", label: "All Games" },
+  { id: "daily-skill", label: "Free Daily Skill" },
   { id: "PVP / Duel", label: "PVP & Duels" },
   { id: "Table / RNG", label: "Table & Dice" },
   { id: "Jackpot / Pool", label: "Prize Pools" },
@@ -51,7 +52,7 @@ function GamesPageContent() {
       <PageHeader
         icon={<Gamepad2 />}
         title="Games Arena"
-        description="Explore the bundled Testnet catalog. Runtime availability and settlement are not verified by this listing."
+        description="Play the free browser-only daily skill challenge or explore the bundled Testnet catalog. Testnet runtime availability and settlement are not verified by this listing."
         actions={
           <>
             <Button asChild variant="outline" size="sm">
@@ -90,6 +91,25 @@ function GamesPageContent() {
           ))}
         </div>
       </PageHeader>
+
+      {(selectedCategory === "all" || selectedCategory === "daily-skill") && (
+        <section aria-labelledby="guest-games-title" className="min-w-0 space-y-3">
+          <h2 id="guest-games-title" className="text-base font-bold text-foreground">Free daily skill</h2>
+          <article className="flex min-w-0 flex-col gap-4 rounded-2xl border border-primary/30 bg-card/60 p-5 sm:flex-row sm:items-center" data-testid="signal-run-catalog">
+            <div aria-hidden="true" className="grid w-28 shrink-0 grid-cols-3 gap-1 rounded-xl bg-[#17282c] p-2">
+              {["S", "", "1", "", "×", "", "2", "", "E"].map((tile, i) => (
+                <span key={i} className={cn("flex aspect-square items-center justify-center rounded-md text-xs font-bold", tile === "S" ? "bg-[#e98966] text-[#17282c]" : tile === "1" ? "bg-[#ffd56b] text-[#17282c]" : "bg-[#40565a] text-[#f8f6ee]")}>{tile}</span>
+              ))}
+            </div>
+            <div className="min-w-0 flex-1">
+              <Badge variant="outline" className="border-primary/30 text-primary">Guest play</Badge>
+              <h3 className="mt-2 text-xl font-bold tracking-tight text-foreground">Signal Run</h3>
+              <p className="mt-1 text-sm leading-relaxed text-muted-foreground">Connect numbered relays across three daily route puzzles without retracing your path. Play for 90 seconds or practise untimed. No account, wallet, stakes or prizes.</p>
+            </div>
+            <Button asChild variant="brand" className="min-h-11 w-full shrink-0 sm:w-auto"><Link href="/play/signal-run" prefetch={false}>Play Signal Run <ArrowRight /></Link></Button>
+          </article>
+        </section>
+      )}
 
       <div className="grid gap-4 sm:grid-cols-2 xl:grid-cols-3">
         {filteredGames.map((game, idx) => (
