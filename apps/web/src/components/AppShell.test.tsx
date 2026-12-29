@@ -54,6 +54,15 @@ describe("AppShell", () => {
     expect(push).toHaveBeenCalledWith("/settings");
   });
 
+  it("keeps disconnected wallet prompts off the guest-first arena but on the existing lobby", () => {
+    currentPathname = "/games";
+    const { rerender } = render(<AppShell><div>arena</div></AppShell>);
+    expect(screen.queryByTestId("header-wallet-disconnected")).not.toBeInTheDocument();
+    currentPathname = "/app";
+    rerender(<AppShell><div>lobby</div></AppShell>);
+    expect(screen.getByTestId("header-wallet-disconnected")).toBeInTheDocument();
+  });
+
   it("renders the page content inside the main region", () => {
     currentPathname = "/app";
     render(
