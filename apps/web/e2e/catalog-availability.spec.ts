@@ -18,22 +18,33 @@ test("catalog availability stays explicitly unverified when the service is unrea
   for (const width of [320, 390, 768, 1440]) {
     await page.setViewportSize({ width, height: 900 });
     await page.goto("/app");
-    await expect(page.getByRole("heading", { name: "Game catalog" })).toBeVisible();
-    await expect(page.getByTestId("catalog-source-status")).toContainText("Catalog API unavailable");
-    await expect(page.getByTestId("catalog-source-status")).toContainText("Availability unverified");
-    await expect(page.getByTestId("catalog-source-status")).toHaveAttribute("role", "status");
-    await expect(page.getByTestId("catalog-entry-status").first()).toHaveText("Unverified");
-    await expect.poll(() => page.locator("article h3").evaluateAll((nodes) => nodes.every((node) => node.scrollWidth <= node.clientWidth + 1))).toBe(true);
+    // React may stage hidden streamed HTML while the active dashboard mounts.
+    // The accessible landmark excludes that dormant copy, while checking the
+    // count still fails if the visible route or its live region is duplicated.
+    const main = page.getByRole("main");
+    await expect(main).toHaveCount(1);
+    await expect(main).toBeVisible();
+    await expect(main.getByRole("heading", { name: "Game catalog" })).toBeVisible();
+    const status = main.getByRole("status").and(main.getByTestId("catalog-source-status"));
+    await expect(status).toHaveCount(1);
+    await expect(status).toBeVisible();
+    await expect(status).toContainText("Catalog API unavailable");
+    await expect(status).toContainText("Availability unverified");
+    await expect(status).toHaveAttribute("role", "status");
+    await expect(main.getByTestId("catalog-entry-status")).toHaveText(["Unverified", "Unverified", "Unverified"]);
+    await expect.poll(() => main.locator("article h3").evaluateAll((nodes) => nodes.every((node) => node.scrollWidth <= node.clientWidth + 1))).toBe(true);
     await expect(page.getByText("Games live", { exact: true })).toHaveCount(0);
-    await expect.poll(() => page.getByTestId("catalog-source-status").evaluate((node) => node.scrollWidth <= node.clientWidth + 1)).toBe(true);
+    await expect.poll(() => status.evaluate((node) => node.scrollWidth <= node.clientWidth + 1)).toBe(true);
     await expect.poll(() => page.evaluate(() => document.documentElement.scrollWidth <= innerWidth + 1)).toBe(true);
     await page.screenshot({ path: testInfo.outputPath(`app-${width}.png`), fullPage: true, animations: "disabled" });
     await page.goto("/games");
-    await expect(page.getByRole("heading", { name: "Games Arena" })).toBeVisible();
-    await expect(page.getByTestId("catalog-entry-status")).toHaveCount(3);
-    await expect(page.getByTestId("catalog-entry-status").first()).toHaveText("Availability unverified");
+    await expect(main).toHaveCount(1);
+    await expect(main).toBeVisible();
+    await expect(main.getByRole("heading", { name: "Games Arena" })).toBeVisible();
+    const entries = main.getByTestId("catalog-entry-status");
+    await expect(entries).toHaveText(["Availability unverified", "Availability unverified", "Availability unverified"]);
     await expect(page.getByText("Live on Testnet", { exact: true })).toHaveCount(0);
-    await expect.poll(() => page.getByTestId("catalog-entry-status").evaluateAll((nodes) => nodes.every((node) => node.scrollWidth <= node.clientWidth + 1))).toBe(true);
+    await expect.poll(() => entries.evaluateAll((nodes) => nodes.every((node) => node.scrollWidth <= node.clientWidth + 1))).toBe(true);
     await expect.poll(() => page.evaluate(() => document.documentElement.scrollWidth <= innerWidth + 1)).toBe(true);
     await page.screenshot({ path: testInfo.outputPath(`games-${width}.png`), fullPage: true, animations: "disabled" });
   }
