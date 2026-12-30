@@ -202,3 +202,64 @@ test("UTC midnight keeps an active run and explicit replay, but new-day mode ref
   await page.getByRole("button", { name: "Untimed practice" }).click();
   await expect(page.locator(".tile.player")).toHaveAttribute("data-cell", String(dailyBoards("2026-12-31")[0].start));
 });
+
+test("guest mast and headline reflow with enlarged text; skip target receives keyboard focus", async ({ page }) => {
+  test.setTimeout(60_000);
+  await page.emulateMedia({ reducedMotion: "reduce" });
+  const requests = await openGuest(page);
+  const heading = page.getByRole("heading", { name: "Signal Run", exact: true });
+  const play = page.getByRole("button", { name: "Play 90s" });
+  for (const width of [320, 390, 768, 1440]) {
+    await page.setViewportSize({ width, height: width === 320 ? 568 : 900 });
+    await page.reload();
+    await expect(page.getByRole("group", { name: "5 by 5 route board" })).toBeVisible();
+    await expect(heading).toBeVisible();
+    await page.evaluate(() => document.fonts.ready);
+    const baseSize = await heading.evaluate(element => Number.parseFloat(getComputedStyle(element).fontSize));
+    for (const textSize of [100, 200]) {
+      if (textSize === 200) await page.addStyleTag({ content: "html { font-size: 200% !important; }" });
+      await expect.poll(() => page.evaluate(() => {
+        const root = document.querySelector(".signal-run")!;
+        const headline = root.querySelector("h1")!;
+        const hero = root.querySelector(".hero")!;
+        const mast = root.querySelector(".mast")!;
+        const brand = root.querySelector(".brand")!;
+        const local = root.querySelector(".local")!;
+        const date = root.querySelector(".date-chip")!;
+        const fits = (el: Element) => {
+          const bounds = el.getBoundingClientRect();
+          return bounds.left >= -1 && bounds.right <= innerWidth + 1 && el.scrollWidth <= el.clientWidth + 1;
+        };
+        const textFits = (el: Element) => {
+          const bounds = el.getBoundingClientRect();
+          const walker = document.createTreeWalker(el, NodeFilter.SHOW_TEXT);
+          for (let node = walker.nextNode(); node; node = walker.nextNode()) {
+            const range = document.createRange();
+            range.selectNodeContents(node);
+            if ([...range.getClientRects()].some(rect => rect.left < bounds.left - 1 || rect.right > bounds.right + 1)) return false;
+          }
+          return true;
+        };
+        return [headline, hero, mast, brand, local, date].every(fits)
+          && textFits(headline) && textFits(brand)
+          && brand.getBoundingClientRect().right <= local.getBoundingClientRect().left + 1
+          && document.documentElement.scrollWidth <= innerWidth + 1;
+      })).toBe(true);
+      if (textSize === 200 && width <= 390) {
+        const size = await heading.evaluate(element => Number.parseFloat(getComputedStyle(element).fontSize));
+        // Confirm we actually enlarged the title instead of shrinking it to fit.
+        expect(size).toBeGreaterThanOrEqual(baseSize * 1.99);
+      }
+      await expect(play).toBeVisible();
+      await assertWidth(page, width);
+      const skip = page.getByRole("link", { name: "Skip to game" });
+      await skip.focus();
+      await expect(skip).toBeFocused();
+      await page.keyboard.press("Enter");
+      await expect(page.getByRole("main")).toBeFocused();
+      await page.keyboard.press("Tab");
+      await expect(play).toBeFocused();
+    }
+  }
+  expect(requests).toEqual([]);
+});

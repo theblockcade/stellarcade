@@ -175,9 +175,9 @@ function SignalRunGame({ day }: { day: string }) {
     try { await navigator.clipboard.writeText(shareText); setCopyStatus("Result copied."); }
     catch { shareRef.current?.focus(); shareRef.current?.select(); setCopyStatus("Result selected. Use your device's Copy command."); }
   }
-  return <main id="signal-game">
+  return <main id="signal-game" tabIndex={-1}>
     <section className="hero" aria-labelledby="signal-title">
-      <div><p className="eyebrow"><span className="dot" /> DAILY ROUTE CHALLENGE</p><h1 id="signal-title" aria-label="Signal Run">Signal<span>Run.</span></h1><p className="lede">Connect the relays. Leave no way back.</p></div>
+      <div><p className="eyebrow"><span className="dot" /> DAILY ROUTE CHALLENGE</p><h1 id="signal-title" aria-label="Signal Run">Signal<wbr /><span>Run.</span></h1><p className="lede">Connect the relays. Leave no way back.</p></div>
       <div className="date-chip"><span>DAILY BOARD / UTC</span><strong id="daily-date">{state.day}</strong><small>Same layout for everyone on this date</small></div>
     </section>
     <div className="layout">
@@ -240,6 +240,6 @@ export default function SignalRun() {
   return <div className="signal-run">
     <a className="skip" href="#signal-game">Skip to game</a>
     <header className="mast"><div className="brand"><Image className="brand-mark" src="/favicon-logo.webp" width={27} height={27} alt="" /> STELLARCADE <span className="slash">/</span> LAB</div><div className="local"><Link className="back" href="/games" prefetch={false}>← Games</Link><span>GUEST PLAY · 01</span></div></header>
-    {day ? <SignalRunGame key={day} day={day} /> : <main id="signal-game" className="loading"><h1>Signal Run</h1><p role="status">Loading today&apos;s routes…</p></main>}
+    {day ? <SignalRunGame key={day} day={day} /> : <main id="signal-game" className="loading" tabIndex={-1}><h1>Signal Run</h1><p role="status">Loading today&apos;s routes…</p></main>}
   </div>;
 }
