@@ -35,7 +35,18 @@ for (const entry of cases) {
         await page.goto("/games");
         await expect(page.locator("html")).toHaveAttribute("lang", entry.locale);
         const nav = page.getByRole("navigation", { name: "Primary dashboard" });
-        if (width < 768) await page.locator("[data-sidebar=trigger]").click();
+        const trigger = page.getByRole("button", { name: "Toggle Sidebar", exact: true });
+        // React can temporarily stage SSR markup in a hidden S:0 container.
+        // Assert exactly one exposed control and wait for its mobile semantics.
+        await expect(trigger).toHaveCount(1);
+        // Check the single exposed footer before a mobile modal hides it from the accessibility tree.
+        const about = page.getByRole("contentinfo").getByRole("link", { name: entry.messages["footer.about"], exact: true });
+        await expect(about).toHaveCount(1);
+        await expect(about).toHaveAttribute("href", "/about");
+        if (width < 768) {
+          await expect(trigger).toHaveAttribute("aria-haspopup", "dialog");
+          await trigger.click();
+        }
         await expect(nav).toBeVisible();
         await expect(nav.locator("[data-sidebar=group-label]")).toHaveText(entry.sections);
         // Explicit dictionary-backed names also catch unknown lookup keys in
@@ -44,7 +55,6 @@ for (const entry of cases) {
         for (const route of routes) {
           await expect(nav.getByTestId(`app-sidebar-link-${route}`)).toHaveAccessibleName(entry.messages[`nav.${route}`]);
         }
-        await expect(page.locator("footer a[href='/about']")).toHaveText(entry.messages["footer.about"]);
         await expect(nav.getByTestId("app-sidebar-link-games")).toHaveAttribute("aria-current", "page");
         await expect.poll(() => nav.locator("[data-sidebar-label], [data-sidebar=group-label]").evaluateAll(
           labels => labels.every(label => label.scrollWidth <= label.clientWidth + 1 && label.scrollHeight <= label.clientHeight + 1)

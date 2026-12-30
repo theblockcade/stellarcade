@@ -7,7 +7,11 @@ test("dashboard mobile navigation closes, returns focus and fits enlarged text",
     await page.setViewportSize({ width, height: 900 });
     await page.goto("/settings");
     await expect(page.getByRole("heading", { name: "Browser preferences" })).toBeVisible();
-    const trigger = page.locator("[data-sidebar=trigger]");
+    // The trigger remains visually present while a mobile modal makes it inert.
+    // Exclude staged hidden SSR markup but retain its live aria-expanded state.
+    const trigger = page.locator("[data-sidebar=trigger]:visible");
+    await expect(trigger).toHaveCount(1);
+    await expect(page.getByRole("button", { name: "Toggle Sidebar", exact: true })).toHaveCount(1);
     await expect(trigger).toHaveAccessibleName("Toggle Sidebar");
     await expect(trigger).toHaveAttribute("aria-haspopup", "dialog");
 
@@ -78,7 +82,8 @@ test("dashboard desktop navigation labels wrap and collapsed icons remain named"
     await page.goto("/settings");
     await expect(page.getByRole("heading", { name: "Browser preferences" })).toBeVisible();
     const nav = page.getByRole("navigation", { name: "Primary dashboard" });
-    const trigger = page.locator("[data-sidebar=trigger]");
+    const trigger = page.getByRole("button", { name: "Toggle Sidebar", exact: true });
+    await expect(trigger).toHaveCount(1);
     await expect(trigger).toHaveAccessibleName("Toggle Sidebar");
     await expect(trigger).toHaveAttribute("aria-expanded", "true");
     for (const zoom of [100, 200]) {
@@ -107,7 +112,8 @@ test("short collapsed desktop rail scrolls with full button hit areas", async ({
   await page.setViewportSize({ width: 1440, height: 680 });
   await page.goto("/settings");
   await expect(page.getByRole("heading", { name: "Browser preferences" })).toBeVisible();
-  const trigger = page.locator("[data-sidebar=trigger]");
+  const trigger = page.getByRole("button", { name: "Toggle Sidebar", exact: true });
+    await expect(trigger).toHaveCount(1);
   await trigger.click();
   await expect(trigger).toHaveAttribute("aria-expanded", "false");
   for (const zoom of [100, 200]) {
