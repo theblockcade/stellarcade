@@ -110,7 +110,12 @@ export const I18nProvider: React.FC<I18nProviderProps> = ({
   defaultLocale = DEFAULT_LOCALE,
   onMissingTranslation,
 }) => {
-  const [locale, setLocaleState] = useState<Locale>(() => resolveInitialLocale(defaultLocale));
+  // Keep the initial client render identical to SSR; browser preferences
+  // are only available after hydration.
+  const [locale, setLocaleState] = useState<Locale>(defaultLocale);
+  React.useEffect(() => {
+    setLocaleState(resolveInitialLocale(defaultLocale));
+  }, [defaultLocale]);
   const [messageRegistry, setMessageRegistry] = useState(STATIC_MESSAGES);
 
   const applyLocaleUpdate = async (newLocale: Locale, persist: boolean) => {
