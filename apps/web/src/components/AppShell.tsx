@@ -147,6 +147,12 @@ const AppShellContent: React.FC<{ children: React.ReactNode }> = ({ children }) 
 
   const commands: Command[] = [
     {
+      id: "play-signal-run",
+      label: "Play Signal Run",
+      description: "Free daily route challenge. No account, wallet, stakes or prizes.",
+      action: () => router.push("/play/signal-run"),
+    },
+    {
       id: "go-lobby",
       label: "Go to Lobby",
       description: "Open the game lobby",
@@ -291,7 +297,10 @@ const AppShellContent: React.FC<{ children: React.ReactNode }> = ({ children }) 
               type="button"
               variant="ghost"
               size="sm"
-              onClick={() => commandStore.dispatch({ type: "COMMAND_PALETTE_OPEN" })}
+              onClick={(event) => {
+                event.currentTarget.focus();
+                commandStore.dispatch({ type: "COMMAND_PALETTE_OPEN" });
+              }}
               className="w-full max-w-md justify-start gap-2 rounded-full border border-border/60 bg-background/40 text-xs font-normal text-muted-foreground hover:border-primary/40 hover:bg-background/60"
               aria-label="Open command palette (Control or Command K)"
             >
@@ -310,8 +319,11 @@ const AppShellContent: React.FC<{ children: React.ReactNode }> = ({ children }) 
               type="button"
               variant="ghost"
               size="icon-sm"
-              className="text-muted-foreground hover:text-foreground lg:hidden"
-              onClick={() => commandStore.dispatch({ type: "COMMAND_PALETTE_OPEN" })}
+              className="size-11 text-muted-foreground hover:text-foreground lg:hidden"
+              onClick={(event) => {
+                event.currentTarget.focus();
+                commandStore.dispatch({ type: "COMMAND_PALETTE_OPEN" });
+              }}
               aria-label="Open command palette"
             >
               <Search />
