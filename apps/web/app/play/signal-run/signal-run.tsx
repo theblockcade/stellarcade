@@ -81,7 +81,7 @@ function reducer(state: RunState, action: Action): RunState {
   }
   if (action.type !== "move") return state;
   const result = step(board, state.board, action.cell);
-  if (!result.ok) return { ...state, feedback: result.error };
+  if (!result.ok) return focusNext({ ...state, feedback: result.error }, "board");
   const updated = { ...state, board: result.state, moves: state.moves + 1 };
   if (result.state.complete) {
     const completed = state.completed + 1;
@@ -116,7 +116,7 @@ function Tile({ cell, board, state, active, onMove }: { cell: number; board: Boa
   }
   const idx = state.path.indexOf(cell);
   return <button type="button" className={classes} data-cell={cell} tabIndex={player && active ? 0 : -1}
-    aria-label={label.join(", ")} aria-disabled={!active || wall || (used && !player)} onClick={() => onMove(cell)}>
+    aria-label={label.join(", ")} aria-disabled={!active || (!player && !available)} onClick={() => onMove(cell)}>
     {!wall && <>
       <span aria-hidden="true" className="cell-no">{String(cell + 1).padStart(2, "0")}</span>
       {used && !player ? <>
