@@ -263,3 +263,45 @@ test("guest mast and headline reflow with enlarged text; skip target receives ke
   }
   expect(requests).toEqual([]);
 });
+
+
+test("rejected pointer and keyboard moves retain current-position focus and disabled states", async ({ page }) => {
+  await openGuest(page);
+  const board = page.getByRole("group", { name: "5 by 5 route board" });
+  for (const width of [320, 390, 768, 1440]) {
+    await assertWidth(page, width);
+    await page.getByRole("button", { name: "Untimed practice" }).click();
+    const player = board.locator(".tile.player");
+    const valid = board.locator(".tile.adjacent").first();
+    const initial = Number(await player.getAttribute("data-cell"));
+    const distant = await board.locator(".tile:not(.wall):not(.player)").evaluateAll((tiles, position) => tiles.map(tile => Number(tile.getAttribute("data-cell"))).find(cell => Math.abs(Math.floor(position / 5) - Math.floor(cell / 5)) + Math.abs(position % 5 - cell % 5) > 1), initial);
+    expect(distant).toBeDefined();
+    const invalid = board.locator(`[data-cell="${distant}"]`);
+    const target = Number(await valid.getAttribute("data-cell"));
+    await expect(player).toBeFocused();
+    await expect(valid).toHaveAttribute("aria-disabled", "false");
+    await expect(invalid).toHaveAttribute("aria-disabled", "true");
+    await expect(board.locator(".tile.wall").first()).toHaveAttribute("aria-disabled", "true");
+    // Real pointer input on a perceivable, unavailable cell should still explain the rejection.
+    // Playwright's normal click waits for aria-enabled, so use the actual pointer coordinates.
+    await invalid.scrollIntoViewIfNeeded();
+    const bounds = (await invalid.boundingBox())!;
+    await page.mouse.click(bounds.x + bounds.width / 2, bounds.y + bounds.height / 2);
+    await expect(player).toBeFocused();
+    await expect(player).toHaveAttribute("data-cell", String(initial));
+    await expect(page.locator("#moves")).toHaveText("0");
+    await expect(page.locator("#signal-status")).toContainText("Move one square at a time.");
+    await page.keyboard.press(direction(initial, target));
+    await expect(player).toHaveAttribute("data-cell", String(target));
+    await expect(player).toBeFocused();
+    await expect(page.locator("#moves")).toHaveText("1");
+    await page.keyboard.press(direction(target, initial));
+    await expect(player).toHaveAttribute("data-cell", String(target));
+    await expect(player).toBeFocused();
+    await expect(page.locator("#moves")).toHaveText("1");
+    await expect(page.locator("#signal-status")).toContainText("Your trail is closed.");
+    await expect(board.locator(`[data-cell="${initial}"]`)).toHaveAttribute("aria-disabled", "true");
+    await page.getByRole("button", { name: "End run" }).click();
+    await page.getByRole("button", { name: "Choose mode" }).click();
+  }
+});
