@@ -6,40 +6,45 @@
 [![Test Frontend App](https://github.com/theblockcade/stellarcade/actions/workflows/test-web.yml/badge.svg)](https://github.com/theblockcade/stellarcade/actions/workflows/test-web.yml)
 [![License: MIT](https://img.shields.io/badge/License-MIT-yellow.svg?style=for-the-badge)](https://opensource.org/licenses/MIT)
 
-**Stellarcade** is a decentralized arcade platform built on the Stellar network using Soroban smart contracts. We provide provably fair games, community prize pools, and a seamless gaming experience using Stellar's fast and low-cost infrastructure.
+**StellarCade** is an experimental, open-source arcade project built around Stellar and Soroban. Its current public browser experience includes **Signal Run**, a free daily skill puzzle that runs entirely in the browser. The other game entries and on-chain subsystems are experimental Testnet work; this is not a production money gaming service.
 
-## ✨ Key Features
+## What you can use today
 
-- **Provably Fair Gaming**: Our Random Number Generator (RNG) contract ensures every game result is verifiable and fair.
-- **Decentralized Prize Pools**: Play and win from pools managed entirely by smart contracts.
-- **Stellar Speed**: Lightning-fast transactions and minimal fees.
-- **Multiple Games**: Coin Flip, Trivia, and more—all on-chain.
-- **Open Source**: Built by the community, for the community.
+- **[Play Signal Run](https://www.stellarcade.xyz/play/signal-run)**: three deterministic route puzzles each UTC day, with a 90-second run or untimed practice. No account, wallet, money, tokens, stakes, prizes or leaderboard.
+- **[Games Arena](https://www.stellarcade.xyz/games)**: the guest game plus a read-only catalogue of three unverified Testnet entries.
+- **Source and development**: frontend, backend, SDK and Soroban contract code, with automated tests and a source-backed [contract workspace inventory](contracts/STATUS.md). Tests are not an external security audit, proof of live availability, or a guarantee of game fairness.
 
 ## 📊 Project Usage & Community
 
 - **Web app**: [stellarcade.xyz](https://stellarcade.xyz)
 - **TypeScript SDK**: [`@stellarcade/sdk` on npm](https://www.npmjs.com/package/@stellarcade/sdk)
-- **Community-built**: more than 450 merged pull requests from over 140 [contributors](https://github.com/theblockcade/stellarcade/graphs/contributors)
+- **Community-built**: [contributors](https://github.com/theblockcade/stellarcade/graphs/contributors) and [merged pull requests](https://github.com/theblockcade/stellarcade/pulls?q=is%3Apr+is%3Amerged).
 - **Release notes**: [GitHub Releases](https://github.com/theblockcade/stellarcade/releases)
 
-StellarCade is pre-1.0 software running on Stellar Testnet only. No external contract audit has been published.
+StellarCade is pre-1.0 software; its on-chain scope is Stellar Testnet only.
 
-## 🌐 Live Environment & Deployed Services (Stellar Testnet)
+## Runtime status and configured Testnet references
 
-> **Known issue:** the nightly testnet smoke test is failing because the deployed coin-flip contract has no stored configuration. Follow [#1705](https://github.com/theblockcade/stellarcade/issues/1705) for status.
+> **Known incident:** the scheduled Testnet smoke checks are failing; follow [#1890](https://github.com/theblockcade/stellarcade/issues/1890) for the current incident and evidence. Do not treat a configured endpoint, a committed contract identifier, a deployed web page or a green source build as proof of end-to-end service readiness.
 
-| Service / Contract             | Type / Hosting     | Live Endpoint / Address                                    |
-| ------------------------------ | ------------------ | ---------------------------------------------------------- |
-| **Backend API**                | Render Web Service | `https://stellarcade-backend.onrender.com/api`             |
-| **Arbiter Engine**             | Render Web Service | `https://stellarcade-arbiter.onrender.com`                 |
-| **Telegram Bot**               | Render Web Service | Active via `@StellarcadeOfficialBot`                       |
-| **Coin Flip Contract**         | Soroban Testnet    | `CCU2WUPDNHOAKODQESXHRTK2PRU7MPXHPSY3ICVX34ESIQS7S6WU4OTQ` |
-| **Dice Roll Contract**         | Soroban Testnet    | Not configured, pending verified deployment |
-| **Prize Pool Contract**        | Soroban Testnet    | `CBVNIITX42KQA3MKNUBKG4YIK4FCASZQWKWGHY3YYMM4ANGZ6MOZI2EC` |
-| **Random Generator Contract**  | Soroban Testnet    | `CB5MKKCPFYDSH6AUTTS4LSZQKWWWV55KSQZGJ3R3R6VGDF4S3JUDWH7Z` |
-| **Access Control Contract**    | Soroban Testnet    | `CC2IRAYC3CT5KAV4PZKXKCE45Z3QAJQSJH7P5J3GITJT4T3KZ6634R7K` |
-| **Achievement Badge Contract** | Soroban Testnet    | `CC7SDE6RRV4X7XRHU6OM6GLDIKBC6EZYNHTRGDLEHYNVUWWO3LUJLA5M` |
+| Component | Configured reference | Current scope |
+| --- | --- | --- |
+| Guest arcade | [Signal Run](https://www.stellarcade.xyz/play/signal-run) | Independent browser-local skill game |
+| Backend API | `https://stellarcade-backend.onrender.com/api` | End-to-end readiness unverified; see #1890 |
+| Arbiter | [stellarcade-arbiter](https://github.com/theblockcade/stellarcade-arbiter) | Experimental service; end-to-end readiness unverified |
+| Telegram integration | [stellarcade-bot](https://github.com/theblockcade/stellarcade-bot) | Configured handle `@StellarcadeOfficialBot`; end-to-end readiness unverified |
+| TypeScript SDK and documentation site | [stellarcade-sdk](https://github.com/theblockcade/stellarcade-sdk) | SDK source; not proof of service availability |
+| Contract deployment references | [Committed Testnet manifest](deployments/testnet.json) | Historical configuration, not verified live deployments or current balances |
+
+For contributor configuration consistency, the committed manifest currently records these identifiers. They are **configuration values, not proof of present deployment, funding or runtime status**.
+
+| Manifest key | Recorded Testnet value |
+| --- | --- |
+| coinFlip | CCU2WUPDNHOAKODQESXHRTK2PRU7MPXHPSY3ICVX34ESIQS7S6WU4OTQ |
+| randomGenerator | CB5MKKCPFYDSH6AUTTS4LSZQKWWWV55KSQZGJ3R3R6VGDF4S3JUDWH7Z |
+| diceRoll | Not configured |
+
+Stellar Testnet is separate from Mainnet, uses test assets with no real-world monetary value, and can be reset. See the [official Stellar network documentation](https://developers.stellar.org/docs/networks/index). No external contract audit has been published. Security, settlement and performance are not guaranteed.
 
 ## 🛠 Tech Stack
 
@@ -60,7 +65,7 @@ For setup and client configuration details, see the [stellarcade-sdk repository]
 
 ## 🚀 Quick Start
 
-> **New Contributor?** Follow our step-by-step [**End-to-End Testnet Quickstart**](docs/QUICKSTART.md) to run the full stack locally, deploy/wire contracts, and play a real round on testnet.
+> **Start here:** [Guest arcade quickstart](docs/GUEST_QUICKSTART.md) runs Signal Run locally with no wallet, Docker, backend or Testnet operations. The [Testnet integration notes](docs/QUICKSTART.md) are a separate reference for experimental integration work; live readiness is not guaranteed.
 
 ### Prerequisites
 
@@ -121,11 +126,12 @@ stellarcade/
 
 | Document                                   | Description                      |
 | ------------------------------------------ | -------------------------------- |
+| [Guest arcade quickstart](docs/GUEST_QUICKSTART.md) | Run the browser-only skill game locally |
 | [Setup Guide](docs/SETUP.md)               | Complete local development setup |
 | [Architecture](docs/ARCHITECTURE.md)       | System design and components     |
 | [API Reference](docs/API_DOCUMENTATION.md) | REST API documentation           |
-| [Game Rules](docs/GAME_RULES.md)           | Game mechanics and rules         |
-| [Deployment](docs/DEPLOYMENT.md)           | Production deployment guide      |
+| [Game Rules](docs/GAME_RULES.md)           | Experimental design reference, not live status |
+| [Deployment](docs/DEPLOYMENT.md)           | Deployment reference, not a readiness claim |
 | [Incident Runbook](docs/runbook.md)        | Oracle / indexer / RPC incidents |
 | [Contributing](CONTRIBUTING.md)            | How to contribute                |
 
