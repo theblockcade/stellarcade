@@ -36,6 +36,14 @@ StellarCade is pre-1.0 software; its on-chain scope is Stellar Testnet only.
 | TypeScript SDK and documentation site | [stellarcade-sdk](https://github.com/theblockcade/stellarcade-sdk) | SDK source; not proof of service availability |
 | Contract deployment references | [Committed Testnet manifest](deployments/testnet.json) | Historical configuration, not verified live deployments or current balances |
 
+For contributor configuration consistency, the committed manifest currently records these identifiers. They are **configuration values, not proof of present deployment, funding or runtime status**.
+
+| Manifest key | Recorded Testnet value |
+| --- | --- |
+| coinFlip | CCU2WUPDNHOAKODQESXHRTK2PRU7MPXHPSY3ICVX34ESIQS7S6WU4OTQ |
+| randomGenerator | CB5MKKCPFYDSH6AUTTS4LSZQKWWWV55KSQZGJ3R3R6VGDF4S3JUDWH7Z |
+| diceRoll | Not configured |
+
 Stellar Testnet is separate from Mainnet, uses test assets with no real-world monetary value, and can be reset. See the [official Stellar network documentation](https://developers.stellar.org/docs/networks/index). No external contract audit has been published. Security, settlement and performance are not guaranteed.
 
 ## 🛠 Tech Stack
