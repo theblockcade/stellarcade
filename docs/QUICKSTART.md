@@ -1,6 +1,6 @@
 # Quickstart: Running StellarCade Locally Against Testnet
 
-This guide walks you from a clean clone to playing a live, provably fair Coin-Flip round on Stellar Testnet and verifying its cryptographic proof on `/verify`.
+This is an experimental Testnet integration reference, not confirmation that a live round or settlement works. The scheduled smoke checks are currently failing; monitor [#1890](https://github.com/theblockcade/stellarcade/issues/1890). For a working browser-only route, use the [guest arcade quickstart](GUEST_QUICKSTART.md).
 
 ---
 
@@ -66,9 +66,9 @@ StellarCade requires PostgreSQL and Redis for session state, indexer data, and i
 
 You have two choices: use the committed deployment manifest or deploy your own fresh contracts to testnet.
 
-### Option A: Use the Pre-deployed Testnet Manifest (Recommended)
+### Option A: Historical committed Testnet manifest
 
-StellarCade commits active, funded testnet contracts in `deployments/testnet.json`:
+The [committed manifest](../deployments/testnet.json) records configured Testnet identifiers. It is not evidence that contracts are currently deployed, funded or usable. Testnet resets can invalidate historical configuration; see [official Stellar network documentation](https://developers.stellar.org/docs/networks/index).
 
 - **Coin-Flip:** `CCU2WUPDNHOAKODQESXHRTK2PRU7MPXHPSY3ICVX34ESIQS7S6WU4OTQ`
 - **Random-Generator (RNG):** `CB5MKKCPFYDSH6AUTTS4LSZQKWWWV55KSQZGJ3R3R6VGDF4S3JUDWH7Z`

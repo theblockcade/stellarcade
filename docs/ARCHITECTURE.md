@@ -2,39 +2,39 @@
 
 This document describes the high-level architecture of the Stellarcade platform.
 
-## 🏗 High-Level Diagram
+## High-Level Diagram
 
-```ascii
-      +-------------------+
-      |      Frontend     | (React/Vite)
-      +---------+---------+
-                |
-                v
-      +---------+---------+
-      |    Backend API    | (Node.js/Express)
-      +----+----+----+----+
-           |    |    |
-           |    |    +------------------------+
-           v    v                             v
-      +----+----+----+                +-------+-------+
-      |  PostgreSQL  |                |     Redis     |
-      +--------------+                +-------+-------+
-                                              |
-                                              v
-      +---------------------------------------+-------+
-      |           Stellar Network / Soroban           |
-      +----+------------------+------------------+----+
-           |                  |                  |
-           v                  v                  v
-    +------+------+    +------+------+    +------+------+
-    |  Prize Pool |    |     RNG      |    |  Coin Flip  |
-    |   Contract  |    |   Contract   |    |   Contract  |
-    +-------------+    +--------------+    +-------------+
+The active frontend is the Next.js App Router in `apps/web/`, not the former Vite app. It uses React, TypeScript and the shared `packages/tokens` palette. See the [migration record](../apps/web/MIGRATION.md).
+
+```text
+                   Browser
+                      |
+               Next.js web app
+                      |
+        +-------------+------------------+
+        |                                |
+  /play/signal-run                 Other dashboard routes
+  Guest skill game                 Experimental Testnet surfaces
+  Local UTC seed, state,
+  timer and manual result                 |
+  No backend or wallet                    |
+                       +-----------------+-----------------+
+                       |                                   |
+                Backend API                         External integrations
+                Express                             SDK / network services
+                   |
+             +-----+-----+
+             |           |
+          Postgres      Redis
 ```
+
+Signal Run is intentionally outside the wallet/dashboard shell and plays in the browser without the backend, database, wallet, Stellar RPC or external leaderboard. The [guest quickstart](GUEST_QUICKSTART.md) can be used to verify that path independently.
+
+The separate on-chain components are experimental Testnet surfaces, not verified live gameplay. This diagram shows code boundaries and intended dependencies, not confirmed service connections or production readiness. The current smoke failure is tracked in [#1890](https://github.com/theblockcade/stellarcade/issues/1890).
 
 ## 🔗 Backend-Contract Interaction Matrix
 
-This matrix maps backend services to the smart contracts they interact with, showing the type of interaction and purpose.
+The following existing matrix is a design/implementation reference. An entry does not prove that its method is wired, deployed, externally audited or working on Testnet. Confirm implementation in the source and current integration evidence before making an availability claim.
 
 ### Legend
 
