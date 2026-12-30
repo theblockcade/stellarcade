@@ -1,5 +1,10 @@
 import { act, cleanup, fireEvent, render, screen, waitFor } from "@testing-library/react";
 import { afterEach, beforeEach, describe, expect, it, vi, type MockInstance } from "vitest";
+import deMessages from "./messages/de.json";
+import enMessages from "./messages/en.json";
+import esMessages from "./messages/es.json";
+import frMessages from "./messages/fr.json";
+import jaMessages from "./messages/ja.json";
 import { I18nProvider, useI18n, resolveIntlLocale, isSupportedLocale } from "./provider";
 
 /** jsdom in this environment has no Storage implementation. */
@@ -109,4 +114,15 @@ describe("resolveIntlLocale", () => {
   it("falls back to en-US for null", () => {
     expect(resolveIntlLocale(null)).toBe("en-US");
   });
+});
+
+
+describe("locale dictionaries", () => {
+  it.each([["de", deMessages], ["es", esMessages], ["fr", frMessages], ["ja", jaMessages]])(
+    "%s has every English translation key and a nonempty value",
+    (_locale, messages) => {
+      expect(Object.keys(messages).sort()).toEqual(Object.keys(enMessages).sort());
+      expect(Object.values(messages).every(value => typeof value === "string" && value.trim().length > 0)).toBe(true);
+    },
+  );
 });
