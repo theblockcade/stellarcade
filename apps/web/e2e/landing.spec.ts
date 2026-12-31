@@ -97,7 +97,9 @@ test("landing section links preserve URL history and move keyboard focus into th
     await expect(page).toHaveURL(/\?navigation_qa=keep#main$/);
     await page.goForward();
     await expect(page).toHaveURL(/\?navigation_qa=keep#faq$/);
-    // Reopen the shareable deep link in a new navigation and check the actual heading.
+    // Force a fresh document: a fragment-only URL change would otherwise test
+    // same-document navigation rather than loading a shared deep link.
+    await page.goto("about:blank");
     await page.goto("/?navigation_qa=keep#platforms");
     await expect(page).toHaveURL(/\?navigation_qa=keep#platforms$/);
     await expect(page.getByRole("heading", { name: "Web application and developer resources." })).toBeInViewport();
