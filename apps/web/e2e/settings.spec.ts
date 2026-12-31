@@ -71,3 +71,52 @@ test("settings controls remain readable at mobile and desktop widths", async ({ 
     }
   }
 });
+
+
+test("sound mixer contains keyboard focus and returns it on close at narrow and desktop widths", async ({ page }) => {
+  await page.emulateMedia({ reducedMotion: "reduce" });
+  for (const width of [320, 390, 1440]) {
+    await page.setViewportSize({ width, height: width === 320 ? 568 : 900 });
+    await page.goto("/settings");
+    const opener = page.getByRole("button", { name: "Open Sound Mixer" });
+    for (const zoom of [100, 200]) {
+      if (zoom === 200) await page.addStyleTag({ content: "html { font-size: 200% !important; }" });
+      await opener.focus();
+      await opener.press("Enter");
+      const modal = page.getByRole("dialog", { name: "Sound mixer" });
+      const close = modal.getByRole("button", { name: "Close sound mixer" });
+      await expect(modal).toHaveCount(1);
+      await expect(modal).toBeVisible();
+      await expect(modal).toHaveAttribute("aria-modal", "true");
+      await expect(modal).toContainText("Sound playback is not connected.");
+      await expect(close).toBeFocused();
+      expect(await modal.evaluate(element => {
+        const r = element.getBoundingClientRect();
+        return r.left >= -1 && r.right <= innerWidth + 1 &&
+          r.top >= -1 && r.bottom <= innerHeight + 1 &&
+          element.scrollWidth <= element.clientWidth + 1;
+      })).toBe(true);
+      expect(await close.evaluate(element => {
+        const r = element.getBoundingClientRect();
+        return r.width >= 44 && r.height >= 44;
+      })).toBe(true);
+      const last = modal.getByRole("button", { name: "Silent" });
+      await close.press("Shift+Tab");
+      await expect(last).toBeFocused();
+      await last.press("Tab");
+      await expect(close).toBeFocused();
+      await modal.getByRole("button", { name: "Synthwave" }).click();
+      await expect(modal.getByRole("button", { name: "Synthwave" })).toHaveAttribute("aria-pressed", "true");
+      await page.keyboard.press("Escape");
+      await expect(modal).not.toBeVisible();
+      await expect(opener).toBeFocused();
+
+      await opener.press("Enter");
+      await expect(modal).toBeVisible();
+      await expect(modal.getByRole("button", { name: "Synthwave" })).toHaveAttribute("aria-pressed", "true");
+      await close.click();
+      await expect(modal).not.toBeVisible();
+      await expect(opener).toBeFocused();
+    }
+  }
+});

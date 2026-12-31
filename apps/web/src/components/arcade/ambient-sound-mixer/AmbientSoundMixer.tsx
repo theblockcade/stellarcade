@@ -82,13 +82,15 @@ export const AmbientSoundMixer: React.FC<AmbientSoundMixerProps> = ({
   if (!isOpen) return null;
 
   return (
-    <div className="ambient-sound-mixer" data-testid="ambient-sound-mixer" role="dialog" aria-label="Sound mixer">
+    <div className="ambient-sound-mixer" data-testid="ambient-sound-mixer">
       <div className="ambient-sound-mixer-header">
         <h2>Sound Mixer</h2>
         <button type="button" onClick={onClose} aria-label="Close sound mixer" data-testid="ambient-mixer-close">
           ✕
         </button>
       </div>
+
+      <p className="ambient-mixer-note">Local mixer preferences only. Sound playback is not connected.</p>
 
       <div className="ambient-mixer-master-row">
         <AudioSlider
