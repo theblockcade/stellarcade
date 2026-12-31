@@ -2,7 +2,6 @@
 
 import React from "react";
 import { Lock } from "lucide-react";
-
 import {
   LegalCode,
   LegalDocument,
@@ -12,42 +11,70 @@ import {
 
 const SECTIONS: LegalSection[] = [
   {
-    heading: "Zero Personal Data Collection",
+    heading: "Guest play",
     body: (
       <p>
-        StellarCade does not require user registration, email addresses, names, or passwords.
-        Interaction is established strictly through cryptographic signatures initiated by your
-        connected wallet (Freighter).
+        <LegalLink href="/play/signal-run">Signal Run</LegalLink> does not require an account,
+        wallet or email address. Its gameplay runs locally in your browser. Loading the site still
+        involves ordinary web requests; guest play does not mean anonymous browsing.
       </p>
     ),
   },
   {
-    heading: "Local Device Storage",
+    heading: "Wallet-backed profiles",
+    body: (
+      <div className="space-y-3">
+        <p>
+          Wallet sign-in uses a signed challenge instead of a password. The backend code reserves a
+          profile containing the public wallet address and profile timestamps; it can also store a
+          username and an age-confirmation timestamp. These fields are returned by the public
+          profile API. A public wallet address and username may identify the same person across
+          services.
+        </p>
+        <p>
+          Optional Telegram linking can store a handle and user ID. The profile API returns these
+          linked identifiers only to the authenticated owner, not in the public profile response.
+          The backend architecture also includes session, transaction history and audit records.
+          These are separate from the public ledger.
+        </p>
+      </div>
+    ),
+  },
+  {
+    heading: "Browser storage and controls",
+    body: (
+      <div className="space-y-3">
+        <p>
+          The dashboard can store preferences, recent wallet addresses, drafts and other local
+          context in browser <LegalCode>localStorage</LegalCode> or{" "}
+          <LegalCode>sessionStorage</LegalCode>. Local data may persist between visits.
+        </p>
+        <p>
+          <LegalLink href="/settings">Settings</LegalLink> can reset the dashboard context for this
+          tab only. Clearing browser site data removes local records, not backend records or public
+          ledger entries.
+        </p>
+      </div>
+    ),
+  },
+  {
+    heading: "Public ledger records",
     body: (
       <p>
-        Preferences such as table density, dismissed onboarding missions, and cached session
-        metadata are stored locally on your device in standard browser{" "}
-        <LegalCode>localStorage</LegalCode>. No cross-site advertising cookies or invasive tracking
-        pixels are used.
+        Transactions submitted to Stellar can expose public addresses, transaction hashes and
+        contract activity on the ledger. A public address is not a guarantee of anonymity.
+        Clearing browser storage cannot remove public ledger history.
       </p>
     ),
   },
   {
-    heading: "On-Chain Ledger Transparency",
+    heading: "Verification and scope",
     body: (
       <p>
-        Transactions, game stakes, contract calls, and prize claims submitted through the protocol
-        are broadcast to the public Stellar blockchain. Public ledger entries (including transaction
-        hashes and public Stellar addresses) are permanent and publicly auditable by design.
-      </p>
-    ),
-  },
-  {
-    heading: "Audit & Verification Rights",
-    body: (
-      <p>
-        Any player can independently audit and verify game entropy, seed commitments, and contract
-        state using the open-source verifier tool at <LegalLink href="/verify">/verify</LegalLink>.
+        The <LegalLink href="/verify">verifier</LegalLink> checks supported commit-reveal evidence.
+        It is not a guarantee of every game or service. This page describes the application code
+        and does not establish a complete privacy notice, hosting-log retention policy or verified
+        deployment behavior.
       </p>
     ),
   },
@@ -58,7 +85,7 @@ export default function PrivacyPage() {
     <LegalDocument
       icon={<Lock />}
       title="Privacy & Data Architecture"
-      meta="Zero tracking · Zero custody · Client-side key isolation"
+      meta="How guest play, wallet profiles, browser storage and public ledger records differ."
       sections={SECTIONS}
     />
   );
