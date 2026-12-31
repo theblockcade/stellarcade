@@ -3,6 +3,7 @@
 import React, { useEffect, useState } from "react";
 import { CircleAlert, CheckCircle2, Sliders, Trash2, Volume2 } from "lucide-react";
 import { AmbientSoundMixer } from "../../../src/components";
+import { Dialog, DialogContent, DialogDescription, DialogTitle, DialogTrigger } from "../../../src/components/ui/dialog";
 import {
   clearDashboardSessionContext,
   getTableDensityPreference,
@@ -144,27 +145,32 @@ export default function SettingsPage() {
             <dd className="mt-1 text-sm leading-relaxed text-muted-foreground">Not currently configurable here. No automatic verification setting is saved by this page.</dd>
           </div>
           <div className="py-4">
-            <dt className="text-sm font-semibold">Sound effects toggle</dt>
-            <dd className="mt-1 text-sm leading-relaxed text-muted-foreground">Not currently configurable here. The existing mixer is available separately; this page does not confirm its persistence.
-            <button
-              type="button"
-              onClick={() => setIsMixerOpen(true)}
-              className="mt-3 inline-flex min-h-11 max-w-full flex-wrap items-center gap-2 rounded-lg border border-border bg-background/60 px-[14px] py-[10px] text-sm font-semibold whitespace-normal hover:bg-background focus-visible:ring-2 focus-visible:ring-primary focus-visible:outline-none"
-            >
-              <Volume2 size={17} aria-hidden="true" /> Open Sound Mixer
-            </button>
+            <dt className="text-sm font-semibold">Sound mixer</dt>
+            <dd className="mt-1 text-sm leading-relaxed text-muted-foreground">
+              Edit local mixer preferences. These controls are not connected to sound playback.
+              <Dialog open={isMixerOpen} onOpenChange={setIsMixerOpen}>
+                <DialogTrigger asChild>
+                  <button
+                    type="button"
+                    className="mt-3 inline-flex min-h-11 max-w-full flex-wrap items-center gap-2 rounded-lg border border-border bg-background/60 px-[14px] py-[10px] text-sm font-semibold whitespace-normal hover:bg-background focus-visible:ring-2 focus-visible:ring-primary focus-visible:outline-none"
+                  >
+                    <Volume2 size={17} aria-hidden="true" /> Open Sound Mixer
+                  </button>
+                </DialogTrigger>
+                <DialogContent
+                  showCloseButton={false}
+                  aria-modal="true"
+                  className="block max-h-[calc(100dvh-2rem)] w-[calc(100%-2rem)] max-w-[30rem] sm:max-w-[30rem] overflow-y-auto overscroll-contain border-0 bg-transparent p-0 data-[state=open]:animate-none data-[state=closed]:animate-none transition-none"
+                >
+                  <DialogTitle className="sr-only">Sound mixer</DialogTitle>
+                  <DialogDescription className="sr-only">Local mixer preferences only. Sound playback is not connected.</DialogDescription>
+                  <AmbientSoundMixer isOpen={isMixerOpen} onClose={() => setIsMixerOpen(false)} onConfigChange={() => { /* Mixer owns its config; its callback does not confirm persistence. */ }} />
+                </DialogContent>
+              </Dialog>
             </dd>
           </div>
         </dl>
       </section>
-
-      {isMixerOpen && (
-        <div role="presentation" className="fixed inset-0 z-50 flex items-center justify-center bg-black/60 p-4 backdrop-blur-xs" onClick={() => setIsMixerOpen(false)}>
-          <div className="relative w-full max-w-lg" onClick={(event) => event.stopPropagation()}>
-            <AmbientSoundMixer isOpen={isMixerOpen} onClose={() => setIsMixerOpen(false)} onConfigChange={() => { /* Mixer owns its config; its callback does not confirm persistence. */ }} />
-          </div>
-        </div>
-      )}
     </div>
   );
 }
