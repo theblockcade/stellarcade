@@ -42,9 +42,18 @@ describe("LandingPage", () => {
     expect(screen.getByRole("link", { name: "Launch app" })).toHaveAttribute("href", "/app");
     expect(screen.getByRole("link", { name: "Terms" })).toHaveAttribute("href", "/terms");
     expect(screen.getByRole("link", { name: "Privacy" })).toHaveAttribute("href", "/privacy");
-    for (const name of ["Fairness", "Platforms", "FAQ"]) {
-      const link = screen.getByRole("navigation").querySelector(`a[href="/#${name.toLowerCase()}"]`)!;
-      expect(document.getElementById(link.getAttribute("href")!.split("#")[1])).toBeInTheDocument();
+    expect(screen.getByRole("main")).toHaveAttribute("tabindex", "-1");
+    for (const [name, heading] of [
+      ["Fairness", "Commit, reveal, verify."],
+      ["Platforms", "Web application and developer resources."],
+      ["FAQ", "Frequently asked questions"],
+    ]) {
+      const id = name.toLowerCase();
+      const link = screen.getByRole("navigation").querySelector(`a[href="#${id}"]`);
+      expect(link).toHaveTextContent(name);
+      const target = screen.getByRole("region", { name: heading });
+      expect(target).toHaveAttribute("id", id);
+      expect(target).toHaveAttribute("tabindex", "-1");
     }
   });
   it("restores the original cinematic stage and product architecture sections without live claims", () => {
