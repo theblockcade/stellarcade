@@ -20,10 +20,9 @@ const NAV_LINK =
 
 /**
  * In-flow, scroll-spy landing nav. Same interaction shape as most modern
- * marketing sites (fixed pill bar, active-section highlighting, hash-free
- * smooth scroll): observe each tracked section, highlight its nav link while
- * it's in the viewport's upper-middle band, and strip any landed-on hash from
- * the URL so it never accumulates.
+ * marketing sites (fixed pill bar and active-section highlighting): observe each tracked
+ * section while it is in the viewport's upper-middle band. Native fragment
+ * links retain query parameters, browser history, and the focus destination.
  *
  * Styling moved from nav.module.css to Tailwind utilities. The one thing to
  * preserve carefully: below 720px the link row collapses out of the pill and
@@ -49,10 +48,6 @@ export function LandingNav() {
 
   useEffect(() => {
     if (typeof IntersectionObserver === "undefined") return;
-    if (window.location.hash) {
-      document.getElementById(window.location.hash.slice(1))?.scrollIntoView();
-      history.replaceState(null, "", "/");
-    }
     const targets = SECTIONS.map((s) => document.getElementById(s.id)).filter(
       (el): el is HTMLElement => el !== null,
     );
@@ -70,22 +65,8 @@ export function LandingNav() {
     );
     targets.forEach((el) => observer.observe(el));
 
-    const onHashChange = () => {
-      if (window.location.hash) history.replaceState(null, "", "/");
-    };
-    window.addEventListener("hashchange", onHashChange);
-    return () => {
-      observer.disconnect();
-      window.removeEventListener("hashchange", onHashChange);
-    };
+    return () => observer.disconnect();
   }, []);
-
-  const goTo = (id: string) => (e: React.MouseEvent) => {
-    close();
-    e.preventDefault();
-    document.getElementById(id)?.scrollIntoView({ behavior: window.matchMedia("(prefers-reduced-motion: reduce)").matches ? "auto" : "smooth" });
-    history.replaceState(null, "", "/");
-  };
 
   return (
     <div className="relative z-60 flex justify-center px-[16px] pt-4 lg:sticky lg:top-0">
@@ -128,9 +109,12 @@ export function LandingNav() {
           {SECTIONS.map((s) => (
             <a
               key={s.id}
-              href={`/#${s.id}`}
+              href={`#${s.id}`}
+              aria-current={section === s.id ? "location" : undefined}
               className={cn(NAV_LINK, section === s.id && "bg-[color:var(--accent-glow)] text-primary")}
-              onClick={goTo(s.id)}
+              onClick={(event) => {
+                if (!event.metaKey && !event.ctrlKey && !event.shiftKey && !event.altKey) close();
+              }}
             >
               {s.label}
             </a>

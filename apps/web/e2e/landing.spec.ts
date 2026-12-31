@@ -64,3 +64,43 @@ test.describe("Landing & Navigation", () => {
     }
   });
 });
+
+
+test("landing section links preserve URL history and move keyboard focus into the destination", async ({ page }) => {
+  test.setTimeout(90_000);
+  await page.emulateMedia({ reducedMotion: "reduce" });
+  for (const width of [320, 390, 1440]) {
+    await page.setViewportSize({ width, height: 900 });
+    await page.goto("/?navigation_qa=keep");
+    const nav = page.locator("nav").first();
+    const menu = nav.getByRole("button", { name: "Menu" });
+    const skip = page.getByRole("link", { name: "Skip to main content" });
+    await skip.focus();
+    await page.keyboard.press("Enter");
+    await expect(page).toHaveURL(/\?navigation_qa=keep#main$/);
+    await expect(page.locator("#main")).toBeFocused();
+    if (await menu.isVisible()) await menu.click();
+    const faqLink = nav.getByRole("link", { name: "FAQ", exact: true });
+    await faqLink.focus();
+    await page.keyboard.press("Enter");
+    await expect(page).toHaveURL(/\?navigation_qa=keep#faq$/);
+    const faq = page.getByRole("region", { name: "Frequently asked questions" });
+    await expect(faq).toBeFocused();
+    await expect(faq.getByRole("heading", { name: "Frequently asked questions" })).toBeInViewport();
+    if (await menu.isVisible()) await expect(menu).toHaveAttribute("aria-expanded", "false");
+    else await expect(faqLink).toHaveAttribute("aria-current", "location");
+    await page.keyboard.press("Tab");
+    await expect(faq.getByRole("button", { name: "Is this Mainnet?" })).toBeFocused();
+    await page.keyboard.press("Enter");
+    await expect(faq.getByRole("button", { name: "Is this Mainnet?" })).toHaveAttribute("aria-expanded", "true");
+    await page.goBack();
+    await expect(page).toHaveURL(/\?navigation_qa=keep#main$/);
+    await page.goForward();
+    await expect(page).toHaveURL(/\?navigation_qa=keep#faq$/);
+    // Reopen the shareable deep link in a new navigation and check the actual heading.
+    await page.goto("/?navigation_qa=keep#platforms");
+    await expect(page).toHaveURL(/\?navigation_qa=keep#platforms$/);
+    await expect(page.getByRole("heading", { name: "Web application and developer resources." })).toBeInViewport();
+    await expect(page.getByRole("region", { name: "Web application and developer resources." })).toHaveAttribute("tabindex", "-1");
+  }
+});

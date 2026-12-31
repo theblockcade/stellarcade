@@ -119,7 +119,7 @@ export default function LandingPage() {
 
       {!motionPaused && <NeonMesh className="pointer-events-none fixed inset-0 h-screen opacity-60" />}
 
-      <main id="main" className="relative min-w-0 overflow-clip">
+      <main id="main" tabIndex={-1} className="relative min-w-0 overflow-clip focus-visible:outline-2 focus-visible:-outline-offset-2 focus-visible:outline-primary/60">
         {/* HERO */}
         <section className="relative flex min-h-[calc(100svh-5rem)] flex-col items-center justify-center overflow-hidden px-4 pt-14 text-center sm:px-6 sm:pt-10">
           {/* Top glow */}
@@ -334,12 +334,12 @@ export default function LandingPage() {
         </section>
 
         {/* FAIRNESS EXPLAINER */}
-        <section className={SECTION} id="fairness">
+        <section className={`${SECTION} focus-visible:outline-2 focus-visible:-outline-offset-2 focus-visible:outline-primary/60`} id="fairness" tabIndex={-1} aria-labelledby="fairness-heading">
           <div className={WRAP}>
             <MotionReveal direction="up">
               <div className={SEC_HEAD}>
                 <span className={EYEBROW}>How it works</span>
-                <h2 className={SEC_TITLE}>Commit, reveal, verify.</h2>
+                <h2 id="fairness-heading" className={SEC_TITLE}>Commit, reveal, verify.</h2>
                 <p className={SEC_BODY}>
                   Commit-reveal can check whether a disclosed value corresponds to an earlier
                   commitment. It does not, by itself, establish that every system is fair or secure.
@@ -397,12 +397,12 @@ export default function LandingPage() {
         </section>
 
         {/* PLATFORMS */}
-        <section className={SECTION} id="platforms">
+        <section className={`${SECTION} focus-visible:outline-2 focus-visible:-outline-offset-2 focus-visible:outline-primary/60`} id="platforms" tabIndex={-1} aria-labelledby="platforms-heading">
           <div className={WRAP}>
             <MotionReveal direction="up">
               <div className={SEC_HEAD}>
                 <span className={EYEBROW}>Platforms</span>
-                <h2 className={SEC_TITLE}>Web application and developer resources.</h2>
+                <h2 id="platforms-heading" className={SEC_TITLE}>Web application and developer resources.</h2>
               </div>
             </MotionReveal>
 
@@ -523,13 +523,13 @@ export default function LandingPage() {
         </section>
 
         {/* FAQ */}
-        <section className={SECTION} id="faq">
+        <section className={`${SECTION} focus-visible:outline-2 focus-visible:-outline-offset-2 focus-visible:outline-primary/60`} id="faq" tabIndex={-1} aria-labelledby="faq-heading">
           <div className={WRAP}>
             <MotionReveal direction="up">
               <div className="grid gap-12 lg:grid-cols-[minmax(0,320px)_minmax(0,1fr)]">
                 <div>
                   <span className={EYEBROW}>Questions</span>
-                  <h2 className={`${SEC_TITLE} mt-4`}>Frequently asked questions</h2>
+                  <h2 id="faq-heading" className={`${SEC_TITLE} mt-4`}>Frequently asked questions</h2>
                 </div>
                 <FaqAccordionMonochrome items={FAQS} className="min-w-0" />
               </div>
