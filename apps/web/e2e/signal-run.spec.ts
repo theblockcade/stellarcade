@@ -305,3 +305,87 @@ test("rejected pointer and keyboard moves retain current-position focus and disa
     await page.getByRole("button", { name: "Choose mode" }).click();
   }
 });
+
+
+type DeferredClipboardWindow = Window & {
+  __signalCopyWrites: { text: string; resolve(): void; reject(): void }[];
+};
+
+test("guest result copies serialize and late feedback cannot claim or select a different result", async ({ page }, testInfo) => {
+  test.setTimeout(90_000);
+  await page.addInitScript(() => {
+    const mock = window as unknown as DeferredClipboardWindow;
+    mock.__signalCopyWrites = [];
+    Object.defineProperty(navigator, "clipboard", { configurable: true, value: {
+      writeText: (text: string) => new Promise<void>((resolve, reject) => {
+        mock.__signalCopyWrites.push({ text, resolve, reject: () => reject(new DOMException("Denied", "NotAllowedError")) });
+      }),
+    } });
+  });
+  const requests = await openGuest(page);
+  const copy = page.getByRole("button", { name: "Copy result text" });
+  const status = page.locator("#copy-status");
+  const result = page.locator("#result");
+  const text = page.locator("#share-text");
+  const writes = () => page.evaluate(() => (window as unknown as DeferredClipboardWindow).__signalCopyWrites.map(write => write.text));
+  const settle = (index: number, success: boolean) => page.evaluate(({ index, success }) => {
+    const write = (window as unknown as DeferredClipboardWindow).__signalCopyWrites[index];
+    if (success) write.resolve(); else write.reject();
+  }, { index, success });
+  for (const width of [320, 390, 1440]) {
+    await assertWidth(page, width);
+    await page.getByRole("button", { name: "Untimed practice" }).click();
+    await page.getByRole("button", { name: "End run" }).click();
+    const before = (await writes()).length;
+    const first = await text.inputValue();
+    await expect.poll(() => text.evaluate(el => el.scrollHeight <= el.clientHeight + 1)).toBe(true);
+    await copy.click();
+    await expect(status).toHaveText("Copying this result…");
+    await expect(copy).toBeDisabled();
+    // ARIA-disabled still receives raw keyboard input; the ref guard must
+    // prevent a second write regardless of the rendered button state.
+    await copy.focus();
+    await page.keyboard.press("Enter");
+    expect(await writes()).toEqual(expect.arrayContaining([first]));
+    expect((await writes()).length).toBe(before + 1);
+    await result.scrollIntoViewIfNeeded();
+    await result.screenshot({ path: testInfo.outputPath(`copy-pending-${width}.png`) });
+    await page.getByRole("button", { name: "Play same boards" }).click();
+    await page.locator(".tile.adjacent").first().click();
+    await page.getByRole("button", { name: "End run" }).click();
+    const second = await text.inputValue();
+    expect(second).not.toBe(first);
+    await expect(copy).toBeDisabled();
+    await expect(status).toContainText("Previous result copy is finishing");
+    await expect(result).toBeFocused();
+    await settle(before, true);
+    await expect(copy).toBeEnabled();
+    await expect(status).toBeEmpty();
+    await expect(result).toBeFocused();
+    await copy.click();
+    expect((await writes()).at(-1)).toBe(second);
+    // A mode change while copying also invalidates its rejection fallback.
+    await page.getByRole("button", { name: "Choose mode" }).click();
+    await page.getByRole("button", { name: "Untimed practice" }).click();
+    await page.getByRole("button", { name: "End run" }).click();
+    await expect(status).toContainText("Previous result copy is finishing");
+    await settle(before + 1, false);
+    await expect(copy).toBeEnabled();
+    await expect(status).toBeEmpty();
+    await expect(result).toBeFocused();
+    await copy.click();
+    expect((await writes()).at(-1)).toBe(await text.inputValue());
+    await settle(before + 2, true);
+    await expect(status).toHaveText("Result copied.");
+    await copy.click();
+    await settle(before + 3, false);
+    await expect(status).toContainText("Use your device's Copy command.");
+    await expect(text).toBeFocused();
+    expect(await text.evaluate((el: HTMLTextAreaElement) => el.selectionStart === 0 && el.selectionEnd === el.value.length)).toBe(true);
+    expect((await writes()).length).toBe(before + 4);
+    await expect.poll(async () => copy.evaluate(el => el.getBoundingClientRect().height >= 44 && el.getBoundingClientRect().right <= innerWidth + 1)).toBe(true);
+    await result.screenshot({ path: testInfo.outputPath(`copy-manual-${width}.png`) });
+    await page.getByRole("button", { name: "Choose mode" }).click();
+  }
+  expect(requests).toEqual([]);
+});

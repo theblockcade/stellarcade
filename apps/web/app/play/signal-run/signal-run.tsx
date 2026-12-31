@@ -134,13 +134,18 @@ function SignalRunGame({ day }: { day: string }) {
   const [state, dispatch] = useReducer(reducer, day, freshRun);
   const boards = state.boards;
   const [copyStatus, setCopyStatus] = useState("");
+  const [copyPending, setCopyPending] = useState(false);
+  const copyInFlight = useRef(false);
+  const resultGeneration = useRef(0);
   const boardRef = useRef<HTMLDivElement>(null);
   const resultRef = useRef<HTMLElement>(null);
   const modeRef = useRef<HTMLButtonElement>(null);
   const shareRef = useRef<HTMLTextAreaElement>(null);
   const board = boards[state.stage], active = !!state.mode && !state.reason;
   const totalPar = boards.reduce((sum, b) => sum + b.par, 0);
-  const start = (mode: Mode, replay = false) => { setCopyStatus(""); dispatch({ type: "start", mode, now: performance.now(), day: replay ? state.day : dailyKey() }); };
+  const clearCopyFeedback = () => { resultGeneration.current++; setCopyStatus(""); };
+  const start = (mode: Mode, replay = false) => { clearCopyFeedback(); dispatch({ type: "start", mode, now: performance.now(), day: replay ? state.day : dailyKey() }); };
+  const chooseMode = () => { clearCopyFeedback(); dispatch({ type: "choose", day: dailyKey() }); };
   const move = (cell: number) => dispatch({ type: "move", cell, now: performance.now() });
   const command = (type: "undo" | "reset" | "stop") => dispatch({ type, now: performance.now() });
   useEffect(() => {
@@ -172,9 +177,29 @@ function SignalRunGame({ day }: { day: string }) {
     " · " + state.completed + "/3 boards · " + state.moves + " moves (par " + totalPar + ") · " + format(state.elapsed) +
     "\nGuest game, no prizes or leaderboard.";
   async function copy() {
-    try { await navigator.clipboard.writeText(shareText); setCopyStatus("Result copied."); }
-    catch { shareRef.current?.focus(); shareRef.current?.select(); setCopyStatus("Result selected. Use your device's Copy command."); }
+    // Clipboard writes cannot be aborted; even a replay must wait for the
+    // previous write to settle before dispatching another write.
+    if (copyInFlight.current) return;
+    copyInFlight.current = true;
+    const generation = resultGeneration.current;
+    setCopyPending(true);
+    setCopyStatus("Copying this result…");
+    try {
+      await navigator.clipboard.writeText(shareText);
+      if (generation === resultGeneration.current) setCopyStatus("Result copied.");
+    } catch {
+      // Never select or report a different result following a replay.
+      if (generation === resultGeneration.current && shareRef.current) {
+        shareRef.current.focus();
+        shareRef.current.select();
+        setCopyStatus("Result selected. Use your device's Copy command.");
+      }
+    } finally {
+      copyInFlight.current = false;
+      setCopyPending(false);
+    }
   }
+  const displayedCopyStatus = copyStatus || (copyPending ? "Previous result copy is finishing. You can copy this result when ready." : "");
   return <main id="signal-game" tabIndex={-1}>
     <section className="hero" aria-labelledby="signal-title">
       <div><p className="eyebrow"><span className="dot" /> DAILY ROUTE CHALLENGE</p><h1 id="signal-title" aria-label="Signal Run">Signal<wbr /><span>Run.</span></h1><p className="lede">Connect the relays. Leave no way back.</p></div>
@@ -222,8 +247,8 @@ function SignalRunGame({ day }: { day: string }) {
           <p>{state.reason === "complete" ? "All three routes connected. Compare your route efficiency with par, or revisit the same daily boards." : state.completed + " of 3 boards completed. Replay the same layouts or practise without a time limit."}</p>
           <div id="summary" className="summary">{[["BOARDS", state.completed + "/3"], ["MOVES", state.moves], ["TIME", format(state.elapsed)]].map(([label, value]) => <div key={label}><span>{label}</span><strong>{value}</strong></div>)}</div>
           <label className="share-label" htmlFor="share-text">Result to share manually</label><textarea ref={shareRef} id="share-text" rows={3} value={shareText} readOnly />
-          <button id="copy-result" className="copy-button" type="button" onClick={copy}>Copy result text</button><p id="copy-status" className="small-print" role="status">{copyStatus}</p>
-          <div className="result-actions"><button type="button" className="primary" onClick={() => start(state.mode!, true)}>Play same boards</button><button type="button" className="secondary" onClick={() => dispatch({ type: "choose", day: dailyKey() })}>Choose mode</button></div>
+          <button id="copy-result" className="copy-button" type="button" aria-disabled={copyPending} aria-describedby="copy-status" onClick={copy}>Copy result text</button><p id="copy-status" className="small-print" role="status" aria-atomic="true">{displayedCopyStatus}</p>
+          <div className="result-actions"><button type="button" className="primary" onClick={() => start(state.mode!, true)}>Play same boards</button><button type="button" className="secondary" onClick={chooseMode}>Choose mode</button></div>
         </section>}
       </aside>
     </div>
