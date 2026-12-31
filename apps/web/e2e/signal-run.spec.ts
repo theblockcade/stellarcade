@@ -389,3 +389,33 @@ test("guest result copies serialize and late feedback cannot claim or select a d
   }
   expect(requests).toEqual([]);
 });
+
+test("guest manual share preview fits the current result at phone, tablet and desktop widths", async ({ page }, testInfo) => {
+  test.setTimeout(90_000);
+  await page.addInitScript(() => {
+    Object.defineProperty(navigator, "clipboard", { configurable: true, value: {
+      writeText: () => Promise.reject(new DOMException("Denied", "NotAllowedError")),
+    } });
+  });
+  const requests = await openGuest(page);
+  await page.getByRole("button", { name: "Untimed practice" }).click();
+  await page.getByRole("button", { name: "End run" }).click();
+  const text = page.locator("#share-text");
+  const copy = page.getByRole("button", { name: "Copy result text" });
+  const result = page.locator("#result");
+  const initial = await text.inputValue();
+  for (const width of [320, 390, 768, 900, 1024, 1440]) {
+    await page.setViewportSize({ width, height: 900 });
+    await page.evaluate(() => document.fonts.ready);
+    await expect.poll(() => text.evaluate(el => el.scrollHeight <= el.clientHeight + 1), { message: `Full manual result should be visible at ${width}px` }).toBe(true);
+    if (width === 1440) expect(await text.evaluate(el => el.getBoundingClientRect().height)).toBeLessThanOrEqual(80);
+    await expect(text).toHaveCSS("resize", "vertical");
+    expect(await text.inputValue()).toBe(initial);
+    await copy.click();
+    await expect(page.locator("#copy-status")).toContainText("Use your device's Copy command.");
+    await expect(text).toBeFocused();
+    expect(await text.evaluate((el: HTMLTextAreaElement) => el.selectionStart === 0 && el.selectionEnd === el.value.length)).toBe(true);
+    await result.screenshot({ path: testInfo.outputPath(`share-preview-${width}.png`) });
+  }
+  expect(requests).toEqual([]);
+});
