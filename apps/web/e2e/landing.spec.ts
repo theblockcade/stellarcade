@@ -1,4 +1,5 @@
 import { test, expect } from "@playwright/test";
+import type { Locator } from "@playwright/test";
 
 test.describe("Landing & Navigation", () => {
   test("renders landing page and navigates through primary dashboard routes", async ({ page }) => {
@@ -105,4 +106,121 @@ test("landing section links preserve URL history and move keyboard focus into th
     await expect(page.getByRole("heading", { name: "Web application and developer resources." })).toBeInViewport();
     await expect(page.getByRole("region", { name: "Web application and developer resources." })).toHaveAttribute("tabindex", "-1");
   }
+});
+
+test("landing disclosure follows visual keyboard order and does not capture Escape outside navigation", async ({ page, browserName }, testInfo) => {
+  test.setTimeout(90_000);
+  // The Windows WebKit runner skips anchors with both Tab and Option+Tab,
+  // even in plain HTML. Verify source/AX order and focus/keyboard activation
+  // there; exercise real sequential Tab/Shift+Tab in Chromium and Firefox.
+  const advance = async (target: Locator, backwards = false) => {
+    if (browserName === "webkit") await target.focus();
+    else await page.keyboard.press(backwards ? "Shift+Tab" : "Tab");
+    await expect(target).toBeFocused();
+  };
+  await page.emulateMedia({ reducedMotion: "reduce" });
+  for (const width of [320, 390, 768, 1440]) {
+    await page.setViewportSize({ width, height: 900 });
+    await page.goto("/?navigation_qa=order");
+    const nav = page.locator("nav").first();
+    const brand = nav.getByRole("link", { name: /StellarCade Logo/i });
+    const menu = nav.getByRole("button", { name: "Menu" });
+    const launch = nav.getByRole("link", { name: "Launch app" });
+    const sections = ["Fairness", "Platforms", "FAQ", "Docs"].map(name => nav.getByRole("link", { name, exact: true }));
+    const hero = page.getByRole("main").getByRole("link", { name: "View source" });
+    const visibleOrder = () => nav.evaluate(element => [...element.querySelectorAll("a,button")]
+      .filter(el => el.getClientRects().length)
+      .map(el => el.getAttribute("href") ?? el.getAttribute("aria-label")));
+    for (const zoom of [100, 200]) {
+      const style = zoom === 200 ? await page.addStyleTag({ content: "html { font-size: 200% !important; }" }) : null;
+      await brand.focus();
+      if (width < 720) {
+        for (const link of sections) await expect(link).toHaveCount(0);
+        expect(await visibleOrder()).toEqual(["/", "/app", "Menu"]);
+        await advance(launch);
+        await advance(menu);
+        await page.keyboard.press("Enter");
+        await expect(menu).toHaveAttribute("aria-expanded", "true");
+        const tree = await nav.ariaSnapshot();
+        expect(tree.indexOf('button "Menu"')).toBeLessThan(tree.indexOf('link "Fairness"'));
+        expect(await visibleOrder()).toEqual(["/", "/app", "Menu", "#fairness", "#platforms", "#faq", "https://docs.stellarcade.xyz"]);
+        for (const link of sections) {
+          await expect(link).toHaveCount(1);
+          await expect(link).toHaveCSS("font-size", zoom === 200 ? "26px" : "13px");
+          await advance(link);
+        }
+        await advance(sections[2], true);
+        await expect.poll(() => nav.evaluate(element => {
+          const shown = [...element.querySelectorAll("a,button")].filter(el => el.getClientRects().length);
+          const rects = shown.map(el => el.getBoundingClientRect());
+          const box = element.getBoundingClientRect();
+          return rects.every(r => r.left >= box.left - 1 && r.right <= box.right + 1 && r.top >= box.top - 1 && r.bottom <= box.bottom + 1);
+        })).toBe(true);
+        await nav.screenshot({ path: testInfo.outputPath(`disclosure-${width}-${zoom}.png`) });
+        await page.keyboard.press("Escape");
+        await expect(menu).toBeFocused();
+        await expect(menu).toHaveAttribute("aria-expanded", "false");
+        await page.keyboard.press("Space");
+        await expect(menu).toHaveAttribute("aria-expanded", "true");
+        for (const link of sections) {
+          await advance(link);
+        }
+        await advance(hero);
+        await expect(menu).toHaveAttribute("aria-expanded", "false");
+        await page.keyboard.press("Escape");
+        await expect(hero).toBeFocused();
+      } else {
+        await expect(menu).toHaveCount(0);
+        expect(await visibleOrder()).toEqual(["/", "#fairness", "#platforms", "#faq", "https://docs.stellarcade.xyz", "/app"]);
+        for (const link of sections) await expect(link).toHaveCSS("font-size", zoom === 200 ? "26px" : "13px");
+        for (const link of [...sections, launch]) {
+          await expect(link).toHaveCount(1);
+          await advance(link);
+        }
+        await nav.screenshot({ path: testInfo.outputPath(`disclosure-${width}-${zoom}.png`) });
+        await advance(hero);
+      }
+      await expect.poll(() => nav.evaluate(element => {
+        const box = element.getBoundingClientRect();
+        const visible = [...element.querySelectorAll("a,button")].filter(el => el.getClientRects().length);
+        return visible.every(el => {
+          const r = el.getBoundingClientRect();
+          return r.left >= box.left - 1 && r.right <= box.right + 1 && r.top >= box.top - 1 && r.bottom <= box.bottom + 1;
+        });
+      })).toBe(true);
+      await expect(page).toHaveURL(/\?navigation_qa=order$/);
+      expect(await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth + 1)).toBe(true);
+      if (style) await style.evaluate(el => el.remove());
+    }
+  }
+});
+
+test("landing navigation keeps a reachable focus target when the responsive disclosure changes", async ({ page, browserName }) => {
+  await page.emulateMedia({ reducedMotion: "reduce" });
+  await page.setViewportSize({ width: 390, height: 900 });
+  await page.goto("/?navigation_qa=resize");
+  const nav = page.locator("nav").first();
+  const menu = nav.getByRole("button", { name: "Menu" });
+  const faq = nav.getByRole("link", { name: "FAQ", exact: true });
+  await menu.focus();
+  await page.keyboard.press("Enter");
+  await faq.focus();
+  await expect(faq).toBeFocused();
+  await page.setViewportSize({ width: 768, height: 900 });
+  await expect(menu).toHaveCount(0);
+  await expect(nav.locator('button[aria-controls="landing-navigation-sections"]')).toHaveAttribute("aria-expanded", "false");
+  await expect(faq).toBeFocused();
+  await expect(faq).toHaveCount(1);
+  await page.setViewportSize({ width: 390, height: 900 });
+  await expect(menu).toBeFocused();
+  await expect(menu).toHaveAttribute("aria-expanded", "false");
+  await page.keyboard.press("Enter");
+  const fairness = nav.getByRole("link", { name: "Fairness", exact: true });
+  if (browserName === "webkit") await fairness.focus();
+  else await page.keyboard.press("Tab");
+  await expect(fairness).toBeFocused();
+  await page.getByRole("main").getByRole("link", { name: "View source" }).focus();
+  await page.setViewportSize({ width: 768, height: 900 });
+  await expect(page.getByRole("main").getByRole("link", { name: "View source" })).toBeFocused();
+  await expect(page).toHaveURL(/\?navigation_qa=resize$/);
 });

@@ -16,8 +16,35 @@ const SECTIONS = [
 
 /** Nav link chrome, shared by the tracked-section links and the Docs link. */
 const NAV_LINK =
-  "rounded-full px-3.5 py-2 text-[13px] font-semibold text-muted-foreground transition-colors hover:bg-card hover:text-foreground max-[720px]:px-3.5 max-[720px]:py-3";
+  "rounded-full px-3.5 py-2 text-[.8125rem] font-semibold text-muted-foreground transition-colors hover:bg-card hover:text-foreground max-[720px]:px-3.5 max-[720px]:py-3";
 
+function SectionLinks({ section, close }: { section: string | null; close: () => void }) {
+  return (
+    <>
+      {SECTIONS.map((s) => (
+        <a
+          key={s.id}
+          href={`#${s.id}`}
+          aria-current={section === s.id ? "location" : undefined}
+          className={cn(NAV_LINK, section === s.id && "bg-[color:var(--accent-glow)] text-primary")}
+          onClick={(event) => {
+            if (!event.metaKey && !event.ctrlKey && !event.shiftKey && !event.altKey) close();
+          }}
+        >
+          {s.label}
+        </a>
+      ))}
+      <a
+        href="https://docs.stellarcade.xyz"
+        target="_blank"
+        rel="noopener noreferrer"
+        className={NAV_LINK}
+      >
+        Docs
+      </a>
+    </>
+  );
+}
 /**
  * In-flow, scroll-spy landing nav. Same interaction shape as most modern
  * marketing sites (fixed pill bar and active-section highlighting): observe each tracked
@@ -27,25 +54,38 @@ const NAV_LINK =
  * Styling moved from nav.module.css to Tailwind utilities. The one thing to
  * preserve carefully: below 720px the link row collapses out of the pill and
  * re-opens as a wrapped row beneath the other controls, which is why the
- * open/closed states carry two different layouts rather than a simple toggle.
+ * responsive groups place links in their actual visual and keyboard order.
  */
 export function LandingNav() {
   const [open, setOpen] = useState(false);
   const [section, setSection] = useState<string | null>(null);
   const menuRef = useRef<HTMLButtonElement>(null);
+  const navRef = useRef<HTMLElement>(null);
+  const lastNavFocus = useRef<HTMLElement | null>(null);
   const close = () => setOpen(false);
   useEffect(() => {
-    if (!open) return;
-    const handleKey = (event: KeyboardEvent) => {
-      if (event.key === "Escape") {
-        setOpen(false);
+    const desktop = window.matchMedia("(min-width: 720px)");
+    const onBreakpoint = (event: MediaQueryListEvent) => {
+      if (event.matches) setOpen(false);
+      const previous = lastNavFocus.current;
+      const nav = navRef.current;
+      if (!previous || !nav || !document.hasFocus() || previous.getClientRects().length) return;
+      // Only repair focus if the breakpoint hid its previous nav control. Do not
+      // take focus back from page content or browser chrome after rotation/resize.
+      const active = document.activeElement;
+      if (active !== previous && active !== document.body) return;
+      if (!event.matches) {
         menuRef.current?.focus();
+        return;
       }
+      const destination = previous === menuRef.current ? "/app" : previous.getAttribute("href");
+      const visibleEquivalent = [...nav.querySelectorAll<HTMLAnchorElement>("a[href]")]
+        .find(link => link.getAttribute("href") === destination && link.getClientRects().length);
+      visibleEquivalent?.focus();
     };
-    window.addEventListener("keydown", handleKey);
-    return () => window.removeEventListener("keydown", handleKey);
-  }, [open]);
-
+    desktop.addEventListener("change", onBreakpoint);
+    return () => desktop.removeEventListener("change", onBreakpoint);
+  }, []);
   useEffect(() => {
     if (typeof IntersectionObserver === "undefined") return;
     const targets = SECTIONS.map((s) => document.getElementById(s.id)).filter(
@@ -70,7 +110,23 @@ export function LandingNav() {
 
   return (
     <div className="relative z-60 flex justify-center px-[16px] pt-4 lg:sticky lg:top-0">
-      <nav className="flex w-full max-w-[900px] min-w-0 flex-wrap items-center gap-2 rounded-[28px] border border-[color:var(--glass-border)] bg-[rgba(5,5,5,0.72)] p-2.5 backdrop-blur-[14px]">
+      <nav
+        ref={navRef}
+        className="flex w-full max-w-[900px] min-w-0 flex-wrap items-center gap-2 rounded-[28px] border border-[color:var(--glass-border)] bg-[rgba(5,5,5,0.72)] p-2.5 backdrop-blur-[14px]"
+        onKeyDown={(event) => {
+          if (event.key !== "Escape" || !open || !menuRef.current?.getClientRects().length) return;
+          event.preventDefault();
+          close();
+          menuRef.current.focus();
+        }}
+        onFocusCapture={(event) => { lastNavFocus.current = event.target; }}
+        onBlur={(event) => {
+          if (event.relatedTarget && !event.currentTarget.contains(event.relatedTarget)) {
+            lastNavFocus.current = null;
+            if (open) close();
+          }
+        }}
+      >
         <Link
           href="/"
           className="group mr-auto inline-flex min-w-0 items-center leading-none"
@@ -97,36 +153,8 @@ export function LandingNav() {
           </span>
         </Link>
 
-        <div
-          id="landing-navigation-sections"
-          className={cn(
-            "flex flex-wrap gap-0.5",
-            open
-              ? "max-[720px]:order-last max-[720px]:w-full max-[720px]:flex-col max-[720px]:border-t max-[720px]:border-border max-[720px]:pt-2"
-              : "max-[720px]:hidden",
-          )}
-        >
-          {SECTIONS.map((s) => (
-            <a
-              key={s.id}
-              href={`#${s.id}`}
-              aria-current={section === s.id ? "location" : undefined}
-              className={cn(NAV_LINK, section === s.id && "bg-[color:var(--accent-glow)] text-primary")}
-              onClick={(event) => {
-                if (!event.metaKey && !event.ctrlKey && !event.shiftKey && !event.altKey) close();
-              }}
-            >
-              {s.label}
-            </a>
-          ))}
-          <a
-            href="https://docs.stellarcade.xyz"
-            target="_blank"
-            rel="noopener noreferrer"
-            className={NAV_LINK}
-          >
-            Docs
-          </a>
+        <div className="flex flex-wrap gap-0.5 max-[720px]:hidden">
+          <SectionLinks section={section} close={close} />
         </div>
 
         <Button asChild variant="brand" size="sm" className="h-auto min-h-11 max-w-full whitespace-normal text-center">
@@ -144,6 +172,18 @@ export function LandingNav() {
         >
           <span aria-hidden="true">☰</span>
         </button>
+        {/* Use one shared link renderer in each responsive position. Only one group
+            is displayed (and in the tab/AX order), so mobile disclosure links come
+            after their trigger while desktop links retain their original order. */}
+        <div
+          id="landing-navigation-sections"
+          className={cn(
+            "hidden w-full flex-col gap-0.5 border-t border-border pt-2",
+            open && "max-[720px]:flex",
+          )}
+        >
+          <SectionLinks section={section} close={close} />
+        </div>
       </nav>
     </div>
   );
