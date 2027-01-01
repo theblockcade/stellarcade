@@ -96,7 +96,7 @@ async function solveAll(page: Page, touch: boolean) {
   const boards = dailyBoards(day);
   const practice = page.getByRole("button", { name: "Untimed practice" });
   if (touch) await practice.tap(); else { await practice.focus(); await page.keyboard.press("Enter"); }
-  await expect(page.locator("#time")).toHaveText("—");
+  await expect(page.locator("#time")).toHaveText("Untimed");
   let moves = 0;
   for (let stage = 0; stage < boards.length; stage++) {
     const path = shortestSolution(boards[stage])!;
@@ -110,6 +110,8 @@ async function solveAll(page: Page, touch: boolean) {
     }
   }
   await expect(page.getByRole("heading", { name: "Signal complete" })).toBeVisible();
+  await expect(page.locator("#run-time-label")).toHaveText("Elapsed");
+  await expect(page.locator("#time")).toHaveText(await page.locator("#summary strong").last().innerText());
   await expect(page.locator("#summary strong").first()).toHaveText("3/3");
   await expect(page.locator("#share-text")).toHaveValue(new RegExp("Signal Run.*" + day + " UTC\nUntimed practice · 3/3 boards"));
   const replay = page.getByRole("button", { name: "Play same boards" });
@@ -168,6 +170,9 @@ test("timed expiry, undo and restart preserve move count, keyboard focus leaves 
   await expect(page.locator(".tile.player")).toHaveAttribute("data-cell", String(path[0]));
   await page.clock.fastForward(91_000);
   await expect(page.getByRole("heading", { name: "Time's up" })).toBeVisible();
+  await expect(page.locator("#run-time-label")).toHaveText("Elapsed");
+  await expect(page.locator("#time")).toHaveText("1:30");
+  await expect(page.getByRole("timer")).toHaveCount(0);
   await expect(page.getByRole("list", { name: "Board progress" }).locator('[aria-current="step"]')).toHaveCount(0);
   await expect(page.getByRole("list", { name: "Board progress" }).getByRole("listitem").first()).toContainText("Ended");
   await expect(page.getByRole("list", { name: "Relay progress" }).locator('[aria-current="step"]')).toHaveCount(0);
@@ -513,5 +518,78 @@ test("guest relay and board progress expose current steps and recover after undo
   await page.getByRole("button", { name: "Choose mode" }).click();
   await expect(currentBoard).toHaveCount(0);
   await expect(stageItems.first()).toContainText("Ready");
+  expect(requests).toEqual([]);
+});
+
+test("guest timing readout distinguishes ready, countdown, untimed and elapsed with responsive labels", async ({ page }, testInfo) => {
+  test.setTimeout(90_000);
+  await page.emulateMedia({ reducedMotion: "reduce" });
+  const requests = await openGuest(page);
+  const stats = page.locator(".stats");
+  const readout = page.locator("#time");
+  const label = page.locator("#run-time-label");
+  const timer = page.getByRole("timer", { name: /time left/i });
+  await expect(label).toHaveText("Time");
+  await expect(readout).toHaveText("Ready");
+  await expect(stats).toContainText("Total par");
+  await expect(page.getByRole("timer")).toHaveCount(0);
+  const day = await page.locator("#daily-date").innerText();
+  const totalPar = dailyBoards(day).reduce((sum, board) => sum + board.par, 0);
+  await expect(stats.locator(".stat-value").last()).toHaveText(String(totalPar));
+  await page.clock.install();
+  await page.getByRole("button", { name: "Play 90s" }).focus();
+  await page.keyboard.press("Enter");
+  await expect(timer).toBeVisible();
+  await expect(timer).toHaveAttribute("aria-live", "off");
+  await expect(readout).toHaveText("1:30");
+  await page.clock.fastForward(15_000);
+  await expect(readout).toHaveText("1:15");
+  await expect(label).toHaveText("Time left");
+  await page.getByRole("button", { name: "End run" }).click();
+  await expect(label).toHaveText("Elapsed");
+  await expect(readout).toHaveText("0:15");
+  await expect(page.locator("#summary")).toContainText("ELAPSED");
+  await expect(page.locator("#summary strong").last()).toHaveText("0:15");
+  await expect(page.getByRole("timer")).toHaveCount(0);
+  await page.getByRole("button", { name: "Play same boards" }).click();
+  await expect(timer).toBeVisible();
+  await expect(readout).toHaveText("1:30");
+  await page.clock.fastForward(61_000);
+  await expect(readout).toHaveText("0:29");
+  await expect(page.locator("#signal-status")).toHaveText("30 seconds remaining.");
+  await page.clock.fastForward(20_000);
+  await expect(page.locator("#signal-status")).toHaveText("10 seconds remaining.");
+  await page.clock.fastForward(10_000);
+  await expect(label).toHaveText("Elapsed");
+  await expect(readout).toHaveText("1:30");
+  await expect(page.getByRole("timer")).toHaveCount(0);
+  await page.getByRole("button", { name: "Choose mode" }).click();
+  await expect(readout).toHaveText("Ready");
+  await page.getByRole("button", { name: "Untimed practice" }).click();
+  await expect(readout).toHaveText("Untimed");
+  await expect(page.getByRole("timer")).toHaveCount(0);
+  expect(await stats.ariaSnapshot()).toMatch(/Untimed/);
+  for (const width of [320, 390, 768, 1440]) {
+    await page.setViewportSize({ width, height: 900 });
+    for (const zoom of [100, 200]) {
+      const size = zoom === 200 ? await page.addStyleTag({ content: "html { font-size: 200% !important; }" }) : null;
+      await expect.poll(() => page.locator(".play-top").evaluate(el => {
+        const elements = [el, ...el.querySelectorAll(".stage-label, .stats, .stat, .stat-label, .stat-value")];
+        return elements.every(child => {
+          const b = child.getBoundingClientRect();
+          return b.left >= -1 && b.right <= innerWidth + 1 && child.scrollWidth <= child.clientWidth + 1;
+        });
+      })).toBe(true);
+      await page.locator(".play-top").screenshot({ path: testInfo.outputPath(`timing-${width}-${zoom}.png`) });
+      if (size) await size.evaluate(el => el.remove());
+    }
+  }
+  await page.clock.fastForward(12_000);
+  await page.getByRole("button", { name: "End run" }).click();
+  await expect(label).toHaveText("Elapsed");
+  await expect(readout).toHaveText(/^\d+:[0-5]\d$/);
+  const parts = (await readout.innerText()).split(":").map(Number);
+  expect(parts[0] * 60 + parts[1]).toBeGreaterThanOrEqual(12);
+  await expect(readout).toHaveText(await page.locator("#summary strong").last().innerText());
   expect(requests).toEqual([]);
 });
