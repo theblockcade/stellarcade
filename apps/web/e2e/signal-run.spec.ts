@@ -168,6 +168,9 @@ test("timed expiry, undo and restart preserve move count, keyboard focus leaves 
   await expect(page.locator(".tile.player")).toHaveAttribute("data-cell", String(path[0]));
   await page.clock.fastForward(91_000);
   await expect(page.getByRole("heading", { name: "Time's up" })).toBeVisible();
+  await expect(page.getByRole("list", { name: "Board progress" }).locator('[aria-current="step"]')).toHaveCount(0);
+  await expect(page.getByRole("list", { name: "Board progress" }).getByRole("listitem").first()).toContainText("Ended");
+  await expect(page.getByRole("list", { name: "Relay progress" }).locator('[aria-current="step"]')).toHaveCount(0);
   await expect(page.getByRole("button", { name: "Play same boards" })).toBeVisible();
   await page.getByRole("button", { name: "Play same boards" }).click();
   await expect(page.locator("#moves")).toHaveText("0");
@@ -417,5 +420,98 @@ test("guest manual share preview fits the current result at phone, tablet and de
     expect(await text.evaluate((el: HTMLTextAreaElement) => el.selectionStart === 0 && el.selectionEnd === el.value.length)).toBe(true);
     await result.screenshot({ path: testInfo.outputPath(`share-preview-${width}.png`) });
   }
+  expect(requests).toEqual([]);
+});
+
+test("guest relay and board progress expose current steps and recover after undo, restart and end", async ({ page }, testInfo) => {
+  test.setTimeout(90_000);
+  await page.emulateMedia({ reducedMotion: "reduce" });
+  const requests = await openGuest(page);
+  const relays = page.getByRole("list", { name: "Relay progress" });
+  const stages = page.getByRole("list", { name: "Board progress" });
+  const relayItems = relays.getByRole("listitem");
+  const stageItems = stages.getByRole("listitem");
+  const currentRelay = relays.locator('[aria-current="step"]');
+  const currentBoard = stages.locator('[aria-current="step"]');
+  const day = await page.locator("#daily-date").innerText();
+  const boards = dailyBoards(day);
+  const path = shortestSolution(boards[0])!;
+  const firstRelayIndex = path.indexOf(boards[0].relays[0]);
+  const lastRelayIndex = path.indexOf(boards[0].relays.at(-1)!);
+  expect(firstRelayIndex).toBeGreaterThan(0);
+  expect(lastRelayIndex).toBeGreaterThan(firstRelayIndex);
+  await expect(relayItems).toHaveCount(boards[0].relays.length);
+  await expect(stageItems).toHaveCount(3);
+  await expect(relayItems.first()).toContainText("First");
+  await expect(relayItems.nth(1)).toContainText("Pending");
+  await expect(stageItems.first()).toContainText("Ready");
+  await expect(stageItems.nth(1)).toContainText("Upcoming");
+  await expect(currentRelay).toHaveCount(0);
+  await expect(currentBoard).toHaveCount(0);
+
+  await page.getByRole("button", { name: "Untimed practice" }).click();
+  await expect(currentRelay).toHaveCount(1);
+  await expect(currentRelay).toContainText("Next");
+  await expect(currentBoard).toHaveCount(1);
+  await expect(currentBoard).toContainText("First lightCurrent");
+  const accessibleRelays = await relays.ariaSnapshot();
+  expect(accessibleRelays).toContain("Relay progress");
+  expect(accessibleRelays).toContain("Next");
+  expect(accessibleRelays).toContain("Pending");
+  const accessibleStages = await stages.ariaSnapshot();
+  expect(accessibleStages).toContain("Board progress");
+  expect(accessibleStages).toContain("Current");
+
+  for (let i = 1; i <= firstRelayIndex; i++) await page.keyboard.press(direction(path[i - 1], path[i]));
+  await expect(relayItems.first()).toContainText("Lit");
+  await expect(relayItems.nth(1)).toHaveAttribute("aria-current", "step");
+  await page.getByRole("button", { name: "Undo" }).click();
+  await expect(relayItems.first()).toHaveAttribute("aria-current", "step");
+  await expect(relayItems.first()).toContainText("Next");
+  await page.keyboard.press(direction(path[firstRelayIndex - 1], path[firstRelayIndex]));
+  await page.getByRole("button", { name: "Restart board" }).click();
+  await expect(relayItems.first()).toHaveAttribute("aria-current", "step");
+
+  for (let i = 1; i <= lastRelayIndex; i++) await page.keyboard.press(direction(path[i - 1], path[i]));
+  await expect(currentRelay).toHaveCount(0);
+  await expect(relayItems.filter({ hasText: "Lit" })).toHaveCount(boards[0].relays.length);
+  await expect(page.locator("#exit-status")).toHaveText("EXIT OPEN");
+  for (let i = lastRelayIndex + 1; i < path.length; i++) await page.keyboard.press(direction(path[i - 1], path[i]));
+  await expect(stageItems.first()).toContainText("Done");
+  await expect(stageItems.nth(1)).toHaveAttribute("aria-current", "step");
+  await expect(stageItems.nth(1)).toContainText("Current");
+  await expect(relayItems).toHaveCount(boards[1].relays.length);
+  await expect(currentRelay).toHaveCount(1);
+
+  for (const width of [320, 390, 768, 1440]) {
+    await page.setViewportSize({ width, height: 900 });
+    for (const zoom of [100, 200]) {
+      const size = zoom === 200 ? await page.addStyleTag({ content: "html { font-size: 200% !important; }" }) : null;
+      await expect.poll(() => page.evaluate(() => {
+        const elements = [...document.querySelectorAll(".relay-row, #relay-list, .relay-pill, .stage-progress, .stage-item, .stage-info, .stage-par")];
+        return elements.every(el => {
+          const bounds = el.getBoundingClientRect();
+          return bounds.left >= -1 && bounds.right <= innerWidth + 1 && el.scrollWidth <= el.clientWidth + 1;
+        });
+      })).toBe(true);
+      await relays.screenshot({ path: testInfo.outputPath(`relay-progress-${width}-${zoom}.png`) });
+      await stages.screenshot({ path: testInfo.outputPath(`board-progress-${width}-${zoom}.png`) });
+      if (size) await size.evaluate(el => el.remove());
+    }
+  }
+
+  await page.getByRole("button", { name: "End run" }).click();
+  await expect(currentBoard).toHaveCount(0);
+  await expect(currentRelay).toHaveCount(0);
+  await expect(stageItems.nth(1)).toContainText("Ended");
+  await expect(relayItems.filter({ hasText: "Unlit" })).toHaveCount(boards[1].relays.length);
+  await page.getByRole("button", { name: "Play same boards" }).click();
+  await expect(stageItems.first()).toHaveAttribute("aria-current", "step");
+  await expect(stageItems.first()).toContainText("Current");
+  await expect(relayItems.first()).toContainText("Next");
+  await page.getByRole("button", { name: "End run" }).click();
+  await page.getByRole("button", { name: "Choose mode" }).click();
+  await expect(currentBoard).toHaveCount(0);
+  await expect(stageItems.first()).toContainText("Ready");
   expect(requests).toEqual([]);
 });
