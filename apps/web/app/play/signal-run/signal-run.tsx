@@ -143,6 +143,9 @@ function SignalRunGame({ day }: { day: string }) {
   const shareRef = useRef<HTMLTextAreaElement>(null);
   const board = boards[state.stage], active = !!state.mode && !state.reason;
   const totalPar = boards.reduce((sum, b) => sum + b.par, 0);
+  const timingLabel = state.reason ? "Elapsed" : !state.mode ? "Time" : state.mode === "timed" ? "Time left" : "Time";
+  const timingValue = state.reason ? format(state.elapsed) : !state.mode ? "Ready" : state.mode === "relaxed" ? "Untimed" : format(state.remaining);
+  const runningTimer = active && state.mode === "timed";
   const clearCopyFeedback = () => { resultGeneration.current++; setCopyStatus(""); };
   const start = (mode: Mode, replay = false) => { clearCopyFeedback(); dispatch({ type: "start", mode, now: performance.now(), day: replay ? state.day : dailyKey() }); };
   const chooseMode = () => { clearCopyFeedback(); dispatch({ type: "choose", day: dailyKey() }); };
@@ -210,9 +213,13 @@ function SignalRunGame({ day }: { day: string }) {
         <div className="play-top">
           <div className="stage-label"><span id="stage-number">{String(state.stage + 1).padStart(2, "0")} / 03</span><strong>{STAGES[state.stage].name}</strong></div>
           <div className="stats">
-            <div><span>TIME</span><strong id="time" aria-label={state.mode === "relaxed" ? "No time limit" : "Time remaining " + format(state.remaining)}>{state.mode === "relaxed" ? "—" : format(state.remaining)}</strong></div>
-            <div><span>MOVES</span><strong id="moves">{state.moves}</strong></div>
-            <div><span>PAR</span><strong>{totalPar}</strong></div>
+            <div className="stat">
+              <span id="run-time-label" className="stat-label">{timingLabel}</span>
+              {runningTimer ? <span id="time" className="stat-value" role="timer" aria-labelledby="run-time-label" aria-live="off">{timingValue}</span>
+                : <strong id="time" className="stat-value">{timingValue}</strong>}
+            </div>
+            <div className="stat"><span className="stat-label">Moves</span><strong id="moves" className="stat-value">{state.moves}</strong></div>
+            <div className="stat"><span className="stat-label">Total par</span><strong className="stat-value">{totalPar}</strong></div>
           </div>
         </div>
         <div id="mode-area" className="mode-area" hidden={!!state.mode}>
@@ -274,7 +281,7 @@ function SignalRunGame({ day }: { day: string }) {
         {state.reason && <section ref={resultRef} id="result" className="result" aria-labelledby="result-title" tabIndex={-1}>
           <p className="eyebrow">RUN SUMMARY</p><h2 id="result-title">{reasonTitle(state.reason)}</h2>
           <p>{state.reason === "complete" ? "All three routes connected. Compare your route efficiency with par, or revisit the same daily boards." : state.completed + " of 3 boards completed. Replay the same layouts or practise without a time limit."}</p>
-          <div id="summary" className="summary">{[["BOARDS", state.completed + "/3"], ["MOVES", state.moves], ["TIME", format(state.elapsed)]].map(([label, value]) => <div key={label}><span>{label}</span><strong>{value}</strong></div>)}</div>
+          <div id="summary" className="summary">{[["BOARDS", state.completed + "/3"], ["MOVES", state.moves], ["ELAPSED", format(state.elapsed)]].map(([label, value]) => <div key={label}><span>{label}</span><strong>{value}</strong></div>)}</div>
           <label className="share-label" htmlFor="share-text">Result to share manually</label><textarea ref={shareRef} id="share-text" rows={3} value={shareText} readOnly />
           <button id="copy-result" className="copy-button" type="button" aria-disabled={copyPending} aria-describedby="copy-status" onClick={copy}>Copy result text</button><p id="copy-status" className="small-print" role="status" aria-atomic="true">{displayedCopyStatus}</p>
           <div className="result-actions"><button type="button" className="primary" onClick={() => start(state.mode!, true)}>Play same boards</button><button type="button" className="secondary" onClick={chooseMode}>Choose mode</button></div>

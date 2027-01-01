@@ -26,13 +26,14 @@
 .signal-run .date-chip small { font-size:12px;color:var(--muted) }
 .signal-run .layout { display:grid;grid-template-columns:minmax(0,1.38fr) minmax(260px,1fr);gap:22px;align-items:start }
 .signal-run .play { border-radius:24px;background:var(--sc-bg-card);color:var(--sc-text-main);padding:22px;border:1px solid var(--sc-border-glass);box-shadow:0 12px 26px rgb(0 0 0 / .28);min-width:0 }
-.signal-run .play-top { display:flex;justify-content:space-between;gap:12px;align-items:center;margin-bottom:12px }
-.signal-run .stage-label { display:flex;flex-direction:column;gap:5px;min-width:0 }
-.signal-run .stage-label span, .signal-run .stats span, .signal-run .relay-row>span { font-size:10px;letter-spacing:.11em;font-weight:700;color:var(--sc-text-dim) }
-.signal-run .stage-label strong { font-size:20px;line-height:1.15;letter-spacing:-.03em }
-.signal-run .stats { display:flex;gap:18px;align-items:center;justify-content:flex-end }
-.signal-run .stats div { display:flex;flex-direction:column;gap:4px;text-align:right }
-.signal-run .stats strong { font-size:22px;font-weight:800;font-variant-numeric:tabular-nums }
+.signal-run .play-top { display:flex;flex-wrap:wrap;justify-content:space-between;gap:12px;align-items:center;margin-bottom:12px }
+.signal-run .stage-label { display:flex;flex-direction:column;gap:5px;min-width:0;flex:1 1 6rem }
+.signal-run .stage-label span, .signal-run .stats .stat-label, .signal-run .relay-row>span { font-size:10px;letter-spacing:.11em;font-weight:700;color:var(--sc-text-dim) }
+.signal-run .stage-label strong { font-size:1.25rem;line-height:1.15;letter-spacing:-.03em }
+.signal-run .stats { display:flex;flex-wrap:wrap;gap:8px 18px;align-items:flex-start;justify-content:flex-end;min-width:0;max-width:100% }
+.signal-run .stats .stat { display:flex;flex-direction:column;gap:4px;text-align:right;min-width:0;max-width:100%;overflow-wrap:anywhere }
+.signal-run .stats .stat-label { font-size:.625rem;text-transform:uppercase;line-height:1.2 }
+.signal-run .stats .stat-value { font-size:1.25rem;font-weight:800;font-variant-numeric:tabular-nums;line-height:1.2 }
 .signal-run .mode-area { border:1px solid var(--sc-border-glass);padding:12px;border-radius:12px;margin-bottom:13px }
 .signal-run .mode-area p { margin:0 0 8px;font-size:13px;color:var(--sc-text-main) }
 .signal-run .mode-buttons, .signal-run .result-actions { display:flex;gap:8px;flex-wrap:wrap }
@@ -124,10 +125,10 @@
   .signal-run .board { gap:5px }
   .signal-run .tile { border-radius:7px }
   .signal-run .play-top { gap:8px }
-  .signal-run .stage-label strong { font-size:18px }
+  .signal-run .stage-label strong { font-size:1.125rem }
   .signal-run .stats { gap:12px }
-  .signal-run .stats strong { font-size:19px }
-  .signal-run .stats span { font-size:9px }
+  .signal-run .stats .stat-value { font-size:1.125rem }
+  .signal-run .stats .stat-label { font-size:.625rem }
   .signal-run .intro, .signal-run .progress-area, .signal-run .result { padding:17px }
   .signal-run .intro h2, .signal-run .progress-area h2, .signal-run .result h2 { font-size:24px }
   .signal-run .feedback { min-height:0 }
@@ -139,8 +140,9 @@
   .signal-run .local { font-size:8px;letter-spacing:.06em }
   .signal-run main { padding:20px 10px 12px }
   .signal-run .play { padding:10px }
-  .signal-run .stats { gap:8px }
-  .signal-run .stage-label strong { font-size:16px }
+  .signal-run .stats { gap:8px 12px;flex:1 1 100%;justify-content:space-between }
+  .signal-run .stats .stat { text-align:left }
+  .signal-run .stage-label strong { font-size:1rem }
   .signal-run .mode-area { padding:9px }
   .signal-run .mode-buttons button { flex:1 1 auto;font-size:12px;padding:10px 8px }
   .signal-run .relay-row { gap:6px }
