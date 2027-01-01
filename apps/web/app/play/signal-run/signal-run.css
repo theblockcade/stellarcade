@@ -68,12 +68,14 @@
 .signal-run .tile .cell-no { position:absolute;top:5px;left:6px;font-family:var(--sc-font-mono);font-size:9px;font-weight:700;color:var(--sc-text-dim);line-height:1 }
 .signal-run .tile.open.adjacent .cell-no, .signal-run .tile.relay.next .cell-no, .signal-run .tile.exit.ready .cell-no { color:var(--sc-text-main) }
 .signal-run .tile.player .cell-no { color:var(--sc-bg-dark) }
-.signal-run .relay-row { display:flex;align-items:center;gap:10px;justify-content:space-between;margin:12px 0 10px }
-.signal-run #relay-list { display:flex;gap:6px;margin-right:auto }
-.signal-run .relay-pill { display:grid;place-items:center;min-width:26px;height:26px;border-radius:6px;border:1px solid var(--control-border);font-size:13px;font-weight:800 }
+.signal-run .relay-row { display:grid;grid-template-columns:minmax(0,1fr) auto;align-items:center;gap:6px 10px;margin:12px 0 10px }
+.signal-run #relay-list { grid-column:1/-1;display:flex;flex-wrap:wrap;gap:6px;min-width:0;margin:0;padding:0;list-style:none }
+.signal-run .relay-pill { display:flex;align-items:baseline;gap:5px;min-width:0;max-width:100%;min-height:26px;padding:4px 7px;border-radius:6px;border:1px solid var(--control-border);font-size:.75rem;font-weight:700;line-height:1.25;overflow-wrap:anywhere }
+.signal-run .relay-number { font-weight:900;font-variant-numeric:tabular-nums }
 .signal-run .relay-pill.active { background:var(--signal);color:var(--sc-bg-dark);border-color:var(--signal) }
 .signal-run .relay-pill.done { background:var(--sc-success);color:var(--sc-bg-dark);border-color:var(--sc-success) }
 .signal-run #exit-status { text-align:right;white-space:normal }
+.signal-run .relay-row>span { font-size:.6875rem;overflow-wrap:anywhere }
 .signal-run .tools { display:flex;gap:7px;flex-wrap:wrap }
 .signal-run .tools button { background:var(--sc-bg-surface);color:var(--sc-text-main);border:1px solid var(--control-border);min-height:44px;flex:1 1 auto;padding:8px;border-radius:7px;font-size:12px;font-weight:700 }
 .signal-run .tools button:hover:not(:disabled) { background:var(--control-hover) }
@@ -86,10 +88,15 @@
 .signal-run .intro li>span { font-size:12px;color:var(--sc-accent);font-weight:900;font-family:var(--sc-font-mono);padding:4px 7px;border:1px solid color-mix(in srgb,var(--sc-accent),transparent 60%);border-radius:5px }
 .signal-run .intro li strong { font-size:15px;color:var(--ink) }
 .signal-run .intro li p { font-size:14px;line-height:1.4;margin:4px 0 0;color:var(--muted) }
-.signal-run .stage-progress { display:flex;flex-direction:column;gap:8px }
-.signal-run .stage-item { display:grid;grid-template-columns:auto 1fr auto;align-items:center;gap:10px;padding:12px 10px;border:1px solid var(--sc-border-glass);border-radius:10px;font-size:13px;color:var(--muted) }
-.signal-run .stage-item strong { color:var(--ink);font-size:14px }
-.signal-run .stage-item .number { font-size:12px;font-weight:800;color:var(--muted) }
+.signal-run .stage-progress { display:flex;flex-direction:column;gap:8px;min-width:0;margin:0;padding:0;list-style:none }
+.signal-run .stage-item { display:grid;grid-template-columns:auto minmax(0,1fr) auto;align-items:center;gap:10px;padding:12px 10px;border:1px solid var(--sc-border-glass);border-radius:10px;font-size:.8125rem;color:var(--muted);overflow-wrap:anywhere }
+.signal-run .stage-item strong { color:var(--ink);font-size:.875rem;line-height:1.25 }
+.signal-run .stage-info { display:flex;flex-direction:column;min-width:0;gap:4px }
+.signal-run .stage-state { font-size:.75rem;font-weight:700;line-height:1.2 }
+.signal-run .stage-par { max-width:5rem;text-align:right }
+.signal-run .stage-item.current .stage-state { color:var(--sc-accent) }
+.signal-run .stage-item.done .stage-state { color:var(--sc-success) }
+.signal-run .stage-item .number { font-size:.75rem;font-weight:800;color:var(--muted) }
 .signal-run .stage-item.current { border:2px solid var(--sc-accent);background:color-mix(in srgb,var(--sc-bg-surface),var(--sc-accent) 10%) }
 .signal-run .stage-item.done { background:var(--exit-surface);border-color:var(--sc-success) }
 .signal-run .small-print { font-size:12px;line-height:1.5;color:var(--muted);margin:12px 0 0 }
@@ -137,8 +144,8 @@
   .signal-run .mode-area { padding:9px }
   .signal-run .mode-buttons button { flex:1 1 auto;font-size:12px;padding:10px 8px }
   .signal-run .relay-row { gap:6px }
-  .signal-run .relay-row>span { font-size:9px }
-  .signal-run .relay-pill { min-width:22px;height:22px }
+  .signal-run .relay-row>span { font-size:.625rem }
+  .signal-run .relay-pill { min-height:22px }
   .signal-run .tools button { font-size:11px;padding:7px }
   .signal-run .board { gap:5px }
   .signal-run .intro h2 { font-size:23px }

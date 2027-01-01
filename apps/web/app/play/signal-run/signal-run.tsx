@@ -222,7 +222,22 @@ function SignalRunGame({ day }: { day: string }) {
         <div ref={boardRef} id="board" className="board" role="group" aria-label="5 by 5 route board" aria-keyshortcuts="ArrowUp ArrowDown ArrowLeft ArrowRight" onKeyDown={handleKeys}>
           {Array.from({ length: 25 }, (_, cell) => <Tile key={cell} cell={cell} board={board} state={state.board} active={active} onMove={move} />)}
         </div>
-        <div className="relay-row"><span>RELAY ORDER</span><div id="relay-list" aria-label="Relay progress">{board.relays.map((_, i) => <span key={i} className={"relay-pill " + (i < state.board.relayIndex ? "done" : i === state.board.relayIndex ? "active" : "")} aria-label={"Relay " + (i + 1) + ": " + (i < state.board.relayIndex ? "activated" : i === state.board.relayIndex ? "next" : "pending")}>{i < state.board.relayIndex ? "✓" : i + 1}</span>)}</div><span id="exit-status">{state.board.relayIndex === board.relays.length ? "EXIT OPEN" : "EXIT LOCKED"}</span></div>
+        <div className="relay-row">
+          <span>RELAY ORDER</span>
+          <span id="exit-status">{state.board.relayIndex === board.relays.length ? "EXIT OPEN" : "EXIT LOCKED"}</span>
+          <ol id="relay-list" role="list" aria-label="Relay progress">
+            {board.relays.map((_, i) => {
+              const done = i < state.board.relayIndex;
+              const next = i === state.board.relayIndex && !state.reason;
+              const relayStatus = done ? "Lit" : state.reason ? "Unlit" : next ? active ? "Next" : "First" : "Pending";
+              return <li key={i} className={"relay-pill " + (done ? "done" : next ? "active" : "")}
+                aria-current={next && active ? "step" : undefined}>
+                <span className="relay-number"><span className="sr-only">Relay </span>{i + 1}</span>
+                <span>{relayStatus}</span>
+              </li>;
+            })}
+          </ol>
+        </div>
         <div className="tools">
           <button type="button" disabled={!active || state.board.path.length <= 1} onClick={() => command("undo")}>↶ Undo</button>
           <button type="button" disabled={!active || state.board.path.length <= 1} onClick={() => command("reset")}>↻ Restart board</button>
@@ -239,7 +254,21 @@ function SignalRunGame({ day }: { day: string }) {
           </ol>
         </div>
         <section className="progress-area" aria-labelledby="progress-title"><h2 id="progress-title">Today&apos;s route</h2>
-          <div className="stage-progress">{boards.map((b, i) => <div key={i} className={"stage-item " + (i < state.completed ? "done" : i === state.stage && !state.reason ? "current" : "")}><span className="number">{String(i + 1).padStart(2, "0")}</span><strong>{STAGES[i].name}</strong><span>{i < state.completed ? "✓ Done" : "Par " + b.par}</span></div>)}</div>
+          <ol className="stage-progress" role="list" aria-label="Board progress">
+            {boards.map((b, i) => {
+              const done = i < state.completed;
+              const current = i === state.stage && active;
+              const ready = i === state.stage && !state.mode;
+              const ended = i === state.stage && !!state.reason && !done;
+              const boardStatus = done ? "Done" : current ? "Current" : ready ? "Ready" : ended ? "Ended" : "Upcoming";
+              return <li key={i} className={"stage-item " + (done ? "done" : current || ready ? "current" : "")}
+                aria-current={current ? "step" : undefined}>
+                <span className="number"><span className="sr-only">Board </span>{String(i + 1).padStart(2, "0")}</span>
+                <div className="stage-info"><strong>{STAGES[i].name}</strong><span className="stage-state">{boardStatus}</span></div>
+                <span className="stage-par">Par {b.par}</span>
+              </li>;
+            })}
+          </ol>
           <p className="small-print">Par = the shortest valid path. Undo and restart never erase your move count. Timed mode uses 90 seconds total; untimed mode has no deadline.</p>
         </section>
         {state.reason && <section ref={resultRef} id="result" className="result" aria-labelledby="result-title" tabIndex={-1}>
