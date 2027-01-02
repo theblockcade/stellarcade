@@ -32,10 +32,26 @@ export interface VerifyRoundResult {
   digest: string;
 }
 
-function parseHex32(value: string, field: string): Uint8Array {
+export type RoundInputField = "serverSeed" | "commitment" | "requestId" | "max" | "claimedResult";
+
+const INPUT_LABELS: Record<RoundInputField, string> = {
+  serverSeed: "Revealed server seed",
+  commitment: "Seed commitment",
+  requestId: "Request ID",
+  max: "Outcome space",
+  claimedResult: "Claimed result",
+};
+
+class RoundInputError extends Error {
+  constructor(readonly field: RoundInputField, message: string) {
+    super(message);
+  }
+}
+
+function parseHex32(value: string, field: RoundInputField): Uint8Array {
   const clean = value.trim().toLowerCase().replace(/^0x/, "");
   if (!/^[0-9a-f]{64}$/.test(clean)) {
-    throw new Error(`${field} must be 32 bytes of hex (64 characters)`);
+    throw new RoundInputError(field, `${INPUT_LABELS[field]} must be 32 bytes of hex (64 characters).`);
   }
   const bytes = new Uint8Array(32);
   for (let i = 0; i < 32; i++) {
@@ -54,16 +70,20 @@ function sha256(bytes: Uint8Array): Uint8Array {
   return new Uint8Array(hash(bytes as Parameters<typeof hash>[0]));
 }
 
-function parseU64(value: bigint | string | number, field: string): bigint {
-  let parsed: bigint;
-  try {
-    parsed = typeof value === "bigint" ? value : BigInt(String(value).trim());
-  } catch {
-    throw new Error(`${field} must be an unsigned 64-bit integer`);
+function parseU64(value: bigint | string | number, field: RoundInputField): bigint {
+  const text = String(value).trim();
+  // BigInt accepts an empty string as zero. Require decimal digits so a
+  // missing field cannot silently become a valid caller-supplied value.
+  const invalid = () => new RoundInputError(field, `${INPUT_LABELS[field]} must be an unsigned 64-bit integer (decimal digits).`);
+  if (!/^[0-9]+$/.test(text) || (typeof value === "number" && !Number.isSafeInteger(value))) {
+    throw invalid();
   }
-  if (parsed < 0n || parsed > U64_MAX) {
-    throw new Error(`${field} must be an unsigned 64-bit integer`);
-  }
+  // A u64 has at most 20 decimal digits; keep leading zeroes legal without
+  // parsing an arbitrarily large integer pasted into an editable field.
+  const normalized = text.replace(/^0+(?=[0-9])/, "");
+  if (normalized.length > 20) throw invalid();
+  const parsed = BigInt(normalized);
+  if (parsed > U64_MAX) throw invalid();
   return parsed;
 }
 
@@ -74,7 +94,7 @@ export function verifyRound(input: VerifyRoundInput): VerifyRoundResult {
   const requestId = parseU64(input.requestId, "requestId");
   const max = parseU64(input.max, "max");
   if (max < 2n) {
-    throw new Error("max must be at least 2");
+    throw new RoundInputError("max", "Outcome space must be at least 2.");
   }
 
   const recomputed = sha256(seed);
@@ -103,6 +123,7 @@ export interface RoundReport {
   result: bigint | null;
   outcomeLabel: string;
   checks: RoundCheck[];
+  inputError?: { field: RoundInputField; message: string };
 }
 
 /** Values read from chain for a request (random-generator `get_result`, coin-flip `get_game`). */
@@ -127,8 +148,12 @@ export function buildRoundReport(
   onChain?: OnChainRound,
 ): RoundReport {
   let outcome: VerifyRoundResult;
+  let expected: bigint | null;
   try {
     outcome = verifyRound(input);
+    expected = onChain?.result ?? (input.claimedResult != null && String(input.claimedResult).trim() !== ""
+      ? parseU64(input.claimedResult, "claimedResult")
+      : null);
   } catch (error) {
     const message = error instanceof Error ? error.message : String(error);
     return {
@@ -136,6 +161,7 @@ export function buildRoundReport(
       result: null,
       outcomeLabel: "—",
       checks: [{ step: "Parse inputs", passed: false, actual: "invalid input", details: message }],
+      ...(error instanceof RoundInputError ? { inputError: { field: error.field, message } } : {}),
     };
   }
 
@@ -157,9 +183,6 @@ export function buildRoundReport(
     },
   ];
 
-  const expected = onChain?.result ?? (input.claimedResult != null && String(input.claimedResult).trim() !== ""
-    ? BigInt(String(input.claimedResult).trim())
-    : null);
   if (expected !== null) {
     const matches = expected === outcome.result;
     checks.push({

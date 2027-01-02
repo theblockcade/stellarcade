@@ -113,6 +113,32 @@ describe("buildRoundReport", () => {
     expect(bad.checks[0].step).toBe("Parse inputs");
   });
 
+  it.each(["", " ", "abc", "2.5", "-1", "0x10", "18446744073709551616"])("reports invalid required request ID %j without success", (requestId) => {
+    const report = buildRoundReport({ ...v, requestId });
+    expect(report.isValid).toBe(false);
+    expect(report.result).toBeNull();
+    expect(report.inputError).toMatchObject({ field: "requestId" });
+    expect(report.checks).toHaveLength(1);
+    expect(report.checks[0]).toMatchObject({ step: "Parse inputs", passed: false });
+  });
+
+  it.each(["abc", "2.5", "-1", "0x10", "18446744073709551616"])("reports invalid optional claim %j without throwing", (claimedResult) => {
+    const report = buildRoundReport({ ...v, claimedResult });
+    expect(report.isValid).toBe(false);
+    expect(report.result).toBeNull();
+    expect(report.inputError).toMatchObject({ field: "claimedResult" });
+  });
+
+  it("distinguishes explicit zero from missing numeric text and rejects unsafe JS numbers", () => {
+    expect(buildRoundReport({ ...v, requestId: "0" }).inputError).toBeUndefined();
+    expect(buildRoundReport({ ...v, requestId: Number.MAX_SAFE_INTEGER + 1 }).inputError?.field).toBe("requestId");
+    expect(buildRoundReport({ ...v, max: "" }).inputError?.field).toBe("max");
+    expect(buildRoundReport({ ...v, claimedResult: "" }).checks).toHaveLength(2);
+    const zero = buildRoundReport({ ...v, claimedResult: "0" });
+    expect(zero.inputError).toBeUndefined();
+    expect(zero.checks[2]).toMatchObject({ step: "Matches claimed result", actual: "0", passed: false });
+  });
+
   it("ships presets that verify (or fail) as labelled", () => {
     for (const preset of ROUND_PRESETS) {
       expect(buildRoundReport(preset.input).isValid).toBe(!preset.id.endsWith("fail"));
