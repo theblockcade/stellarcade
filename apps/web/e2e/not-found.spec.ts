@@ -1,6 +1,27 @@
-import { test, expect } from "@playwright/test";
+import { test, expect, type Page } from "@playwright/test";
 
 const missing = "/not-a-real-page-recovery-qa";
+
+type TextHistory = { heading: string[]; graphic: string[] };
+type ObservedWindow = Window & { __notFoundTextHistory: TextHistory };
+
+async function observeTextBeforeHydration(page: Page) {
+  await page.addInitScript(() => {
+    const history: TextHistory = { heading: [], graphic: [] };
+    (window as ObservedWindow).__notFoundTextHistory = history;
+    const append = (values: string[], value: string | null | undefined) => {
+      if (value && values.at(-1) !== value) values.push(value);
+    };
+    const collect = () => {
+      append(history.heading, document.getElementById("not-found-heading")?.textContent);
+      const digits = document.querySelectorAll("[data-not-found-code] .tabular-nums");
+      append(history.graphic, digits[digits.length - 1]?.textContent);
+    };
+    new MutationObserver(collect).observe(document, { subtree: true, childList: true, characterData: true });
+    collect();
+  });
+}
+const readTextHistory = (page: Page) => page.evaluate(() => (window as ObservedWindow).__notFoundTextHistory);
 
 test("missing page reflows with a stable heading and usable recovery links", async ({ page, baseURL, browserName }, testInfo) => {
   test.setTimeout(120_000);
@@ -14,6 +35,7 @@ test("missing page reflows with a stable heading and usable recovery links", asy
     return route.abort();
   });
   await page.emulateMedia({ reducedMotion: "reduce" });
+  await observeTextBeforeHydration(page);
   for (const width of [320, 390, 768, 1440]) {
     await page.setViewportSize({ width, height: width === 320 ? 568 : 900 });
     const response = await page.goto(missing);
@@ -29,6 +51,10 @@ test("missing page reflows with a stable heading and usable recovery links", asy
     // Preserve the original display-face numeral even after it stops being an h1.
     expect(await graphic.evaluate(el => getComputedStyle(el).fontFamily)).toBe(await heading.evaluate(el => getComputedStyle(el).fontFamily));
     await expect(graphic.locator(".tabular-nums").last()).toHaveText("404");
+    // Observe the full 700ms decorative animation window (rather than only
+    // checking a string before it starts or after it settles).
+    await page.waitForTimeout(900);
+    expect(await readTextHistory(page)).toEqual({ heading: ["Page not found"], graphic: ["404"] });
     await expect(links).toHaveText(["Go home", "Browse games"]);
     await expect(links.nth(0)).toHaveAttribute("href", "/");
     await expect(links.nth(1)).toHaveAttribute("href", "/games");
@@ -79,12 +105,19 @@ test("missing page reflows with a stable heading and usable recovery links", asy
 
 test("decorative animation never changes the meaningful heading", async ({ page }) => {
   await page.emulateMedia({ reducedMotion: "no-preference" });
+  await observeTextBeforeHydration(page);
   const response = await page.goto(missing);
   expect(response?.status()).toBe(404);
   const heading = page.getByRole("heading", { level: 1, name: "Page not found" });
   await expect(heading).toBeVisible();
   await expect(page.getByRole("heading", { level: 1 })).toHaveCount(1);
   await expect(page.locator("[data-not-found-code]")).toHaveAttribute("aria-hidden", "true");
+  // Non-reduced motion may scramble the decoration, but never the title.
+  await expect.poll(async () => (await readTextHistory(page)).graphic.length).toBeGreaterThan(1);
   await expect(page.locator("[data-not-found-code] .tabular-nums").last()).toHaveText("404");
+  const history = await readTextHistory(page);
+  expect(history.heading).toEqual(["Page not found"]);
+  expect(history.graphic[0]).toBe("404");
+  expect(history.graphic.at(-1)).toBe("404");
   await expect(heading).toHaveText("Page not found");
 });
