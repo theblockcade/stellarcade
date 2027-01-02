@@ -167,8 +167,16 @@ function SignalRunGame({ day }: { day: string }) {
       tile?.focus({ preventScroll: true });
       const bounds = tile?.getBoundingClientRect();
       if (bounds && (bounds.top < 0 || bounds.bottom > innerHeight)) tile?.scrollIntoView({ block: "nearest", inline: "nearest" });
-    } else if (state.focus === "result") resultRef.current?.focus();
-    else if (state.focus === "mode") modeRef.current?.focus();
+    } else if (state.focus === "result") {
+      const result = resultRef.current;
+      result?.focus({ preventScroll: true });
+      // Keep the outcome and next actions together in view when possible,
+      // without jumping on desktop when they already fit beside the board.
+      const actions = result?.querySelector(".result-actions");
+      if (result && actions && (result.getBoundingClientRect().top < 0 || actions.getBoundingClientRect().bottom > innerHeight)) {
+        result.scrollIntoView({ block: "start", inline: "nearest", behavior: "instant" });
+      }
+    } else if (state.focus === "mode") modeRef.current?.focus();
   }, [state.focus, state.focusRevision, state.board.position]);
   function handleKeys(event: KeyboardEvent<HTMLDivElement>) {
     if (!active) return;
@@ -253,6 +261,15 @@ function SignalRunGame({ day }: { day: string }) {
         <p id="signal-status" className="feedback" role="status" aria-atomic="true">{state.feedback}</p>
       </section>
       <aside className="side" aria-labelledby="mission">
+        {state.reason && <section ref={resultRef} id="result" className="result" aria-labelledby="result-title" tabIndex={-1}>
+          <p className="eyebrow">RUN SUMMARY</p><h2 id="result-title">{reasonTitle(state.reason)}</h2>
+          <p>{state.reason === "complete" ? "All three routes connected. Compare your route efficiency with par, or revisit the same daily boards." : state.completed + " of 3 boards completed. Replay the same layouts or practise without a time limit."}</p>
+          <div id="summary" className="summary">{[["BOARDS", state.completed + "/3"], ["MOVES", state.moves], ["ELAPSED", format(state.elapsed)]].map(([label, value]) => <div key={label}><span>{label}</span><strong>{value}</strong></div>)}</div>
+          <div className="result-actions"><button type="button" className="primary" onClick={() => start(state.mode!, true)}>Play same boards</button><button type="button" className="secondary" onClick={chooseMode}>Choose mode</button></div>
+          <label className="share-label" htmlFor="share-text">Result to share manually</label><textarea ref={shareRef} id="share-text" rows={3} value={shareText} readOnly />
+          <button id="copy-result" className="copy-button" type="button" aria-disabled={copyPending} aria-describedby="copy-status" onClick={copy}>Copy result text</button><p id="copy-status" className="small-print" role="status" aria-atomic="true">{displayedCopyStatus}</p>
+
+        </section>}
         <div className="intro"><p className="eyebrow">HOW TO PLAY / 01</p><h2 id="mission">A path is a promise.</h2>
           <ol>
             <li><span>01</span><div><strong>Move one square.</strong><p>Use arrows on the board or tap an adjacent tile.</p></div></li>
@@ -278,14 +295,7 @@ function SignalRunGame({ day }: { day: string }) {
           </ol>
           <p className="small-print">Par = the shortest valid path. Undo and restart never erase your move count. Timed mode uses 90 seconds total; untimed mode has no deadline.</p>
         </section>
-        {state.reason && <section ref={resultRef} id="result" className="result" aria-labelledby="result-title" tabIndex={-1}>
-          <p className="eyebrow">RUN SUMMARY</p><h2 id="result-title">{reasonTitle(state.reason)}</h2>
-          <p>{state.reason === "complete" ? "All three routes connected. Compare your route efficiency with par, or revisit the same daily boards." : state.completed + " of 3 boards completed. Replay the same layouts or practise without a time limit."}</p>
-          <div id="summary" className="summary">{[["BOARDS", state.completed + "/3"], ["MOVES", state.moves], ["ELAPSED", format(state.elapsed)]].map(([label, value]) => <div key={label}><span>{label}</span><strong>{value}</strong></div>)}</div>
-          <label className="share-label" htmlFor="share-text">Result to share manually</label><textarea ref={shareRef} id="share-text" rows={3} value={shareText} readOnly />
-          <button id="copy-result" className="copy-button" type="button" aria-disabled={copyPending} aria-describedby="copy-status" onClick={copy}>Copy result text</button><p id="copy-status" className="small-print" role="status" aria-atomic="true">{displayedCopyStatus}</p>
-          <div className="result-actions"><button type="button" className="primary" onClick={() => start(state.mode!, true)}>Play same boards</button><button type="button" className="secondary" onClick={chooseMode}>Choose mode</button></div>
-        </section>}
+
       </aside>
     </div>
     <footer>A Blockcade / StellarCade skill game. No account, wallet, money, tokens, prizes or leaderboard. Results stay in this session.</footer>
