@@ -593,3 +593,59 @@ test("guest timing readout distinguishes ready, countdown, untimed and elapsed w
   await expect(readout).toHaveText(await page.locator("#summary strong").last().innerText());
   expect(requests).toEqual([]);
 });
+
+test("finished guest run prioritizes next actions before secondary content", async ({ page }, testInfo) => {
+  test.setTimeout(120_000);
+  await page.emulateMedia({ reducedMotion: "reduce" });
+  const requests = await openGuest(page);
+  for (const width of [320, 390, 768, 1440]) {
+    await page.setViewportSize({ width, height: width === 320 ? 568 : 900 });
+    await page.getByRole("button", { name: "Untimed practice" }).click();
+    await page.getByRole("button", { name: "End run" }).click();
+    const result = page.locator("#result");
+    const replay = result.getByRole("button", { name: "Play same boards" });
+    const choose = result.getByRole("button", { name: "Choose mode" });
+    await expect(result).toBeFocused();
+    await expect.poll(() => result.evaluate(el =>
+      Boolean(el.compareDocumentPosition(document.querySelector(".intro")!) & Node.DOCUMENT_POSITION_FOLLOWING)
+      && Boolean(el.querySelector(".result-actions")!.compareDocumentPosition(el.querySelector("#share-text")!) & Node.DOCUMENT_POSITION_FOLLOWING)
+      && el.getBoundingClientRect().top >= -1
+      && el.querySelector(".result-actions")!.getBoundingClientRect().bottom <= innerHeight + 1
+    )).toBe(true);
+    await expect(result.getByRole("heading", { name: "Run ended" })).toBeInViewport({ ratio: 1 });
+    await expect(replay).toBeInViewport({ ratio: 1 });
+    await expect(choose).toBeInViewport({ ratio: 1 });
+    await page.keyboard.press("Tab");
+    await expect(replay).toBeFocused();
+    await page.keyboard.press("Tab");
+    await expect(choose).toBeFocused();
+    await page.keyboard.press("Tab");
+    await expect(result.getByRole("textbox", { name: "Result to share manually" })).toBeFocused();
+    const controls = result.locator("button, textarea");
+    const normalSizes = await controls.evaluateAll(elements => elements.map(el => parseFloat(getComputedStyle(el).fontSize)));
+    for (const textSize of [100, 200]) {
+      const largeText = textSize === 200 ? await page.addStyleTag({ content: "html { font-size: 200% !important; }" }) : null;
+      await expect.poll(() => controls.evaluateAll(elements =>
+        elements.map(el => parseFloat(getComputedStyle(el).fontSize))
+      )).toEqual(normalSizes.map(size => size * textSize / 100));
+      await expect.poll(() => result.evaluate(el => {
+        const controls = [...el.querySelectorAll("button, textarea")];
+        return controls.every(control => {
+          const b = control.getBoundingClientRect();
+          return b.left >= -1 && b.right <= innerWidth + 1 && b.height >= 44 && control.scrollWidth <= control.clientWidth + 1;
+        });
+      })).toBe(true);
+      await result.screenshot({ path: testInfo.outputPath(`result-${width}-${textSize}.png`), animations: "disabled" });
+      if (largeText) await largeText.evaluate(el => el.remove());
+    }
+    await replay.focus();
+    await page.keyboard.press("Enter");
+    await expect(page.locator(".tile.player")).toBeFocused();
+    await expect(page.locator("#moves")).toHaveText("0");
+    await page.getByRole("button", { name: "End run" }).click();
+    await choose.focus();
+    await page.keyboard.press("Enter");
+    await expect(page.getByRole("button", { name: "Play 90s" })).toBeFocused();
+  }
+  expect(requests).toEqual([]);
+});

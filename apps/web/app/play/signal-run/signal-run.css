@@ -101,7 +101,9 @@
 .signal-run .stage-item.current { border:2px solid var(--sc-accent);background:color-mix(in srgb,var(--sc-bg-surface),var(--sc-accent) 10%) }
 .signal-run .stage-item.done { background:var(--exit-surface);border-color:var(--sc-success) }
 .signal-run .small-print { font-size:12px;line-height:1.5;color:var(--muted);margin:12px 0 0 }
-.signal-run .result { border:2px solid var(--sc-accent) }
+.signal-run .result { border:2px solid var(--sc-accent);scroll-margin-top:8px }
+.signal-run .result-actions { margin-bottom:18px }
+.signal-run .result-actions button { font-size:.875rem;max-width:100%;min-width:0;white-space:normal;overflow-wrap:anywhere }
 .signal-run .result p { line-height:1.5;color:var(--muted) }
 .signal-run .result .secondary { color:var(--ink);border-color:var(--control-border) }
 .signal-run .summary { display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:8px;margin:15px 0 }
@@ -155,15 +157,15 @@
 @media(prefers-reduced-motion:reduce) {
   .signal-run *, .signal-run *::before, .signal-run *::after { animation-duration:0s!important;transition-duration:0s!important;scroll-behavior:auto!important }
 }
-.signal-run .share-label { display:block;font-size:11px;font-weight:800;letter-spacing:.05em;color:var(--muted);margin-bottom:6px }
-.signal-run #share-text { display:block;resize:vertical;width:100%;font:13px/1.4 var(--font-family);color:var(--ink);border:1px solid var(--control-border);border-radius:8px;background:var(--sc-bg-surface);padding:10px;min-height:78px }
+.signal-run .share-label { display:block;font-size:.6875rem;font-weight:800;letter-spacing:.05em;color:var(--muted);margin-bottom:6px;border-top:1px solid var(--line);padding-top:14px }
+.signal-run #share-text { display:block;resize:vertical;width:100%;font:.8125rem/1.4 var(--font-family);color:var(--ink);border:1px solid var(--control-border);border-radius:8px;background:var(--sc-bg-surface);padding:10px;min-height:78px }
 @media(max-width:1100px) {
   /* Allow wrapped result lines on phones and in the narrow two-column tablet sidebar. */
   .signal-run #share-text { min-height:116px }
 }
 .signal-run .copy-button:hover:not([aria-disabled="true"]) { background:var(--control-hover) }
 .signal-run .copy-button[aria-disabled="true"] { cursor:wait;background:var(--sc-bg-surface);color:var(--muted) }
-.signal-run .copy-button { border:1px solid var(--control-border);min-height:44px;background:transparent;color:var(--ink);font-weight:700;font-size:13px;border-radius:7px;padding:10px 14px;margin-top:8px }
+.signal-run .copy-button { border:1px solid var(--control-border);min-height:44px;background:transparent;color:var(--ink);font-weight:700;font-size:.8125rem;border-radius:7px;padding:10px 14px;margin-top:8px;max-width:100%;min-width:0;white-space:normal;overflow-wrap:anywhere }
 .signal-run #copy-status { min-height:1.5em;margin:6px 0 }
 .signal-run { min-height:100svh; }
 .signal-run .mast .local { display:flex; align-items:center; gap:12px; min-width:0; flex-wrap:wrap; justify-content:flex-end; }
