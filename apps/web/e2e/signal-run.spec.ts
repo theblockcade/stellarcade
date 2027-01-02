@@ -621,8 +621,13 @@ test("finished guest run prioritizes next actions before secondary content", asy
     await expect(choose).toBeFocused();
     await page.keyboard.press("Tab");
     await expect(result.getByRole("textbox", { name: "Result to share manually" })).toBeFocused();
+    const controls = result.locator("button, textarea");
+    const normalSizes = await controls.evaluateAll(elements => elements.map(el => parseFloat(getComputedStyle(el).fontSize)));
     for (const textSize of [100, 200]) {
       const largeText = textSize === 200 ? await page.addStyleTag({ content: "html { font-size: 200% !important; }" }) : null;
+      await expect.poll(() => controls.evaluateAll(elements =>
+        elements.map(el => parseFloat(getComputedStyle(el).fontSize))
+      )).toEqual(normalSizes.map(size => size * textSize / 100));
       await expect.poll(() => result.evaluate(el => {
         const controls = [...el.querySelectorAll("button, textarea")];
         return controls.every(control => {
