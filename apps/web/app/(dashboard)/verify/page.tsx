@@ -23,6 +23,7 @@ import {
   buildRoundReport,
   ROUND_PRESETS,
   type RoundReport,
+  type RoundInputField,
 } from "../../../src/utils/round-verifier";
 import {
   createCoinFlipRpc,
@@ -89,30 +90,33 @@ async function loadOnChainRound(requestId: bigint) {
 
 /** Shared field chrome — dark glass input with an accent focus ring. */
 const FIELD_CLASS =
-  "w-full rounded-lg border border-border bg-background/60 px-3 py-2.5 font-mono text-[13px] text-foreground " +
+  "w-full min-w-0 min-h-11 rounded-lg border border-border bg-background/60 px-3 py-2.5 font-mono text-sm text-foreground " +
   "outline-none transition-colors placeholder:text-muted-foreground/60 " +
-  "focus-visible:border-primary/60 focus-visible:ring-[3px] focus-visible:ring-primary/20";
+  "focus-visible:border-primary/60 focus-visible:ring-[3px] focus-visible:ring-primary/20 aria-invalid:border-rose-400/60";
 
 function Field({
   id,
   label,
   hint,
+  error,
   children,
 }: {
   id: string;
   label: string;
   hint?: string;
+  error?: string;
   children: React.ReactNode;
 }) {
   return (
-    <div className="flex flex-col gap-1.5">
-      <label htmlFor={id} className="flex items-baseline justify-between gap-2">
+    <div className="flex min-w-0 flex-col gap-1.5">
+      <label htmlFor={id} className="flex flex-wrap items-baseline justify-between gap-2">
         <span className="text-xs font-semibold tracking-wide text-foreground">{label}</span>
         {hint ? (
           <span className="text-[10px] tracking-[0.1em] text-muted-foreground uppercase">{hint}</span>
         ) : null}
       </label>
       {children}
+      {error ? <p id={`${id}-error`} className="break-words text-sm leading-relaxed text-rose-300">{error}</p> : null}
     </div>
   );
 }
@@ -134,7 +138,7 @@ function SectionCard({
     <section
       aria-labelledby={id}
       className={cn(
-        "flex flex-col rounded-2xl border border-border bg-card/60 backdrop-blur-sm",
+        "flex min-w-0 flex-col rounded-2xl border border-border bg-card/60 backdrop-blur-sm",
         className,
       )}
     >
@@ -225,6 +229,12 @@ function VerifyPageContent() {
     setInput({ ...preset.input, claimedResult: "" });
   };
 
+  const errorFor = (field: RoundInputField) => result?.inputError?.field === field ? result.inputError.message : undefined;
+  const errorAttributes = (field: RoundInputField, id: string) => ({
+    "aria-invalid": Boolean(errorFor(field)),
+    "aria-describedby": errorFor(field) ? `${id}-error` : undefined,
+  });
+
   const handleCopyReport = () => {
     if (!result) return;
     const report = JSON.stringify(
@@ -301,9 +311,10 @@ function VerifyPageContent() {
             </p>
           ) : null}
 
-          <Field id="server-seed-input" label="Revealed Server Seed (32 bytes, hex)" hint="Required">
+          <Field id="server-seed-input" label="Revealed Server Seed (32 bytes, hex)" hint="Required" error={errorFor("serverSeed")}>
             <input
               id="server-seed-input"
+              {...errorAttributes("serverSeed", "server-seed-input")}
               className={FIELD_CLASS}
               type="text"
               placeholder="64 hex characters"
@@ -313,9 +324,10 @@ function VerifyPageContent() {
             />
           </Field>
 
-          <Field id="commit-hash-input" label="Seed Commitment (SHA-256, hex)" hint="Published before the bet">
+          <Field id="commit-hash-input" label="Seed Commitment (SHA-256, hex)" hint="Published before the bet" error={errorFor("commitment")}>
             <input
               id="commit-hash-input"
+              {...errorAttributes("commitment", "commit-hash-input")}
               className={FIELD_CLASS}
               type="text"
               placeholder="64 hex characters"
@@ -326,9 +338,10 @@ function VerifyPageContent() {
           </Field>
 
           <div className="grid gap-4 sm:grid-cols-2">
-            <Field id="request-id-input" label="Request ID (game ID)">
+            <Field id="request-id-input" label="Request ID (game ID)" error={errorFor("requestId")}>
               <input
                 id="request-id-input"
+                {...errorAttributes("requestId", "request-id-input")}
                 className={FIELD_CLASS}
                 type="text"
                 inputMode="numeric"
@@ -338,9 +351,10 @@ function VerifyPageContent() {
               />
             </Field>
 
-            <Field id="claimed-result-input" label="Claimed Result" hint="Optional">
+            <Field id="claimed-result-input" label="Claimed Result" hint="Optional" error={errorFor("claimedResult")}>
               <input
                 id="claimed-result-input"
+                {...errorAttributes("claimedResult", "claimed-result-input")}
                 className={FIELD_CLASS}
                 type="text"
                 inputMode="numeric"
@@ -351,9 +365,10 @@ function VerifyPageContent() {
             </Field>
           </div>
 
-          <Field id="game-range-select" label="Outcome Space (max)">
+          <Field id="game-range-select" label="Outcome Space (max)" error={errorFor("max")}>
             <select
               id="game-range-select"
+              {...errorAttributes("max", "game-range-select")}
               className={cn(FIELD_CLASS, "font-sans")}
               value={input.max}
               onChange={(e) => setInput({ ...input, max: e.target.value })}
@@ -390,6 +405,8 @@ function VerifyPageContent() {
             <>
               <div
                 data-testid="verification-status-banner"
+                role="status"
+                aria-atomic="true"
                 className={cn(
                   "flex items-start gap-3.5 rounded-xl border p-4",
                   result.isValid

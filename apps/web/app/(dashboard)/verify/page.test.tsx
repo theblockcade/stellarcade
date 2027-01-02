@@ -49,6 +49,28 @@ describe("VerifyPage", () => {
     expect(screen.getByTestId("outcome-value-text")).toHaveTextContent("Tails (1)");
   });
 
+  it("keeps the manual form editable and identifies invalid numeric fields", async () => {
+    render(<VerifyPage />);
+    const request = screen.getByTestId("input-request-id");
+    const claimed = screen.getByTestId("input-claimed-result");
+    fireEvent.change(request, { target: { value: "" } });
+    await waitFor(() => expect(request).toHaveAttribute("aria-invalid", "true"));
+    expect(request).toHaveAccessibleDescription(/Request ID must be an unsigned 64-bit integer/);
+    expect(screen.getByTestId("verification-status-banner")).toHaveTextContent(/VERIFICATION FAILED/i);
+    expect(screen.getByTestId("outcome-value-text")).toHaveTextContent("—");
+    fireEvent.change(request, { target: { value: "42" } });
+    await waitFor(() => expect(request).toHaveAttribute("aria-invalid", "false"));
+    fireEvent.change(claimed, { target: { value: "abc" } });
+    await waitFor(() => expect(claimed).toHaveAttribute("aria-invalid", "true"));
+    expect(claimed).toHaveAccessibleDescription(/Claimed result must be an unsigned 64-bit integer/);
+    expect(claimed).toHaveValue("abc");
+    expect(screen.getByTestId("verification-status-banner")).toHaveTextContent(/VERIFICATION FAILED/i);
+    fireEvent.change(claimed, { target: { value: "" } });
+    await waitFor(() => expect(claimed).toHaveAttribute("aria-invalid", "false"));
+    expect(screen.getByTestId("verification-status-banner")).toHaveTextContent(/COMMITMENT VERIFIED/i);
+    expect(chain.getRandomResult).not.toHaveBeenCalled();
+  });
+
   it("shows a failed check for a tampered seed preset", async () => {
     render(<VerifyPage />);
     fireEvent.click(screen.getByTestId("preset-tampered-fail"));
