@@ -33,14 +33,15 @@ interface NotFoundStageProps {
 
 function NotFoundStage({ className, children }: NotFoundStageProps) {
   return (
-    <section
+    <main
+      aria-labelledby="not-found-heading"
       className={cn(
-        "flex min-h-dvh w-full flex-col items-center justify-center gap-8 px-6 py-20 text-center",
+        "flex min-h-dvh w-full min-w-0 flex-col items-center justify-center gap-[24px] px-[24px] py-[clamp(32px,8vh,80px)] text-center sm:gap-8",
         className,
       )}
     >
       {children}
-    </section>
+    </main>
   );
 }
 
@@ -58,11 +59,11 @@ function NotFoundActions({
   browseLabel = NOT_FOUND_DEFAULTS.browseLabel,
 }: NotFoundActionsProps) {
   return (
-    <div className="flex flex-wrap items-center justify-center gap-3">
-      <Button asChild variant="brand" size="pill">
+    <div className="flex w-full min-w-0 flex-wrap items-center justify-center gap-3">
+      <Button asChild variant="brand" size="pill" className="min-h-[44px] max-w-full min-w-0 whitespace-normal text-[0.9375rem] [overflow-wrap:anywhere] motion-reduce:transform-none motion-reduce:transition-none">
         <a href={homeHref}>{homeLabel}</a>
       </Button>
-      <Button asChild variant="brand-outline" size="pill">
+      <Button asChild variant="brand-outline" size="pill" className="min-h-[44px] max-w-full min-w-0 whitespace-normal text-[0.9375rem] [overflow-wrap:anywhere] motion-reduce:transform-none motion-reduce:transition-none">
         <a href={browseHref}>{browseLabel}</a>
       </Button>
     </div>
@@ -133,7 +134,9 @@ export function NotFoundGlitch({
 }: NotFoundProps) {
   return (
     <NotFoundStage className={className}>
-      <div className="group relative select-none font-mono font-bold leading-none tracking-tighter text-foreground [font-size:clamp(7rem,24vw,16rem)]">
+      {/* The animated code is decorative; the stable title below identifies
+          the page. Limit the graphic to the viewport at enlarged text sizes. */}
+      <div aria-hidden="true" data-not-found-code className="group relative max-w-full select-none font-bold leading-none tracking-tighter text-foreground [font-family:var(--font-display)] [font-size:min(clamp(7rem,24vw,16rem),46vw)]">
         <span
           aria-hidden
           className="pointer-events-none absolute inset-0 text-[#ff0040] opacity-0 mix-blend-screen transition-[transform,opacity] duration-150 ease-out group-hover:translate-x-[3px] group-hover:opacity-70 motion-reduce:hidden"
@@ -148,14 +151,14 @@ export function NotFoundGlitch({
           <Scramble text={code} />
         </span>
 
-        <h1 className="relative">
+        <div className="relative">
           <Scramble text={code} />
-        </h1>
+        </div>
       </div>
 
-      <div className="flex flex-col items-center gap-2">
-        <p className="text-lg font-semibold text-foreground">{title}</p>
-        <p className="max-w-sm text-sm text-muted-foreground">{description}</p>
+      <div className="flex max-w-full min-w-0 flex-col items-center gap-2">
+        <h1 id="not-found-heading" className="max-w-full text-2xl font-bold leading-tight text-foreground [overflow-wrap:anywhere]">{title}</h1>
+        <p className="max-w-sm text-sm leading-relaxed text-muted-foreground [overflow-wrap:anywhere]">{description}</p>
       </div>
 
       <NotFoundActions
